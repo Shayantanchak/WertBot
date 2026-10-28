@@ -19,6 +19,9 @@ credentials.json
 *.pfx
 *.p12
 *.p8
+*.secret
+secrets/
+*.credentials
 
 # ── Node.js Dependencies & Monorepo Workspaces ───────────────────────────────
 node_modules/

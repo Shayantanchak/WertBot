@@ -395,4 +395,89 @@ export interface PasskeyCredentialOption {
   timeout: number;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// AI Signals & Walk-Forward Backtesting Types (Day 1 - 4 Scope)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type SignalDirection = 'BUY' | 'SELL' | 'HOLD';
+
+export interface Candle {
+  timestamp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface IndicatorSnapshot {
+  rsi: number;
+  macd: number;
+  macdSignal: number;
+  macdHistogram: number;
+  bollingerUpper: number;
+  bollingerMiddle: number;
+  bollingerLower: number;
+  atr: number;
+  momentum: number;
+  volumePressure: number;
+}
+
+export interface AISignal {
+  id: string;
+  symbol: string;
+  assetClass: AssetClass;
+  direction: SignalDirection;
+  confidence: number;            // 0 - 100 percentage
+  currentPrice: number;
+  targetPrice: number;
+  stopLossPrice: number;
+  riskRewardRatio: number;
+  indicators: IndicatorSnapshot;
+  rationale: string;
+  qualified: boolean;           // True only if symbol beat baseline in walk-forward backtest
+  disclaimer: string;           // Regulatory non-investment-advice disclosure
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface BacktestMetrics {
+  totalTrades: number;
+  winningTrades: number;
+  losingTrades: number;
+  winRate: number;              // percentage e.g. 58.5%
+  profitFactor: number;         // gross profits / gross losses
+  sharpeRatio: number;          // annualized risk-adjusted return
+  maxDrawdownPercent: number;   // maximum peak-to-trough drop
+  netReturnPercent: number;     // net profit percentage
+}
+
+export interface BacktestResult {
+  symbol: string;
+  assetClass: AssetClass;
+  period: string;               // e.g. '180d walk-forward'
+  testedCandlesCount: number;
+  inSampleMetrics: BacktestMetrics;
+  outOfSampleMetrics: BacktestMetrics;
+  baselineHurdles: {
+    minWinRate: number;         // e.g. 55%
+    minSharpeRatio: number;     // e.g. 1.2
+    minProfitFactor: number;    // e.g. 1.3
+    maxDrawdownPercent: number; // e.g. 15%
+  };
+  qualified: boolean;           // Passed out-of-sample hurdles
+  passReason: string;
+  evaluatedAt: string;
+}
+
+export interface SignalsSummary {
+  activeSignalsCount: number;
+  qualifiedSymbolsCount: number;
+  totalMonitoredSymbols: number;
+  averageWinRate: number;
+  averageSharpeRatio: number;
+  lastEvaluationTimestamp: string;
+  regulatoryNotice: string;
+}
+
 

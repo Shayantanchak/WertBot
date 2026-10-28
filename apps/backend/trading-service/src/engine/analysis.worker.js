@@ -16,7 +16,7 @@
 
 const { parentPort, workerData } = require('worker_threads');
 
-const workerId = workerData?.workerId ?? 0;
+const _workerId = workerData?.workerId ?? 0;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Message Handler
@@ -265,7 +265,7 @@ function determineDirection({ rsi, macd, macdSignal, histogram, currentPrice, up
   return 'neutral';
 }
 
-function computeConfidence({ rsi, macd, macdSignal, histogram, direction, volumePressure, momentum }) {
+function computeConfidence({ rsi, macd, macdSignal, _histogram, direction, volumePressure, momentum }) {
   if (direction === 'neutral') return 0;
   
   let score = 0.5; // Base confidence
@@ -303,7 +303,7 @@ function computePriceLevels(currentPrice, direction, atr) {
   }
 }
 
-function buildReasoning({ rsi, macd, histogram, direction, currentPrice, upper, lower, volumePressure, momentum }) {
+function buildReasoning({ rsi, _macd, histogram, _direction, currentPrice, upper, lower, volumePressure, _momentum }) {
   const signals = [];
   
   if (rsi < 30) signals.push(`RSI oversold at ${rsi.toFixed(1)}`);

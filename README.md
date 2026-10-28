@@ -1,93 +1,112 @@
 # WertBot & ApexValuation Suite
 
-WertBot is an API-first financial engineering monorepo designed for personal finance management, credit card reward intelligence, institutional stock valuation, and multi-agent AI advisory. The platform combines PostgreSQL 16 ACID compliance, worker thread event-loop offloading, integer minor-unit financial accounting, and a dynamic context router powered by Vertex AI.
+WertBot is an API-first financial engineering platform engineered for personal finance management, credit card reward intelligence, institutional stock valuation, and statistical AI market signals.
 
 ---
 
-## Technical Architecture Overview
+## 🎯 10-Day Focused Launch Plan (Deadline: Friday, October 16)
 
-The system is structured as a TypeScript monorepo using npm workspaces. Each service is decoupled and communicates over REST, gRPC, and asynchronous event streams.
+To guarantee a reliable, production-ready, fully deployed release, the product scope has been strictly frozen. We prioritize shipping a rock-solid, end-to-end product over a sprawling, half-finished microservice mesh.
+
+### Scope for Day 10 Launch
+
+#### ✅ IN (Shipped by Day 10)
+1. **Authentication:** Sign-up & Login with JWT access and rotating refresh tokens (hashed in PostgreSQL/Redis).
+2. **Spending Tracker:** Double-entry ledger in integer minor units, manual transaction entry, CSV import, MCC categorization, and monthly burn-rate calculations.
+3. **Card Concierge:** Merchant MCC-to-card optimization matrix and recommendation table for maximum rewards/cashback.
+4. **AI Signals:** `@wertbot/signals-service` computing RSI, MACD, Bollinger Bands, ATR, and momentum on real candle data, filtered by strict walk-forward backtest hurdle rates and streamed via WebSocket.
+5. **AI Advisor Chat:** Domain financial copilot with deterministic calculations computed by code/tools rather than model hallucinations.
+6. **Valuation Suite:** Interactive Valuation Football-Field range chart and dynamic spreadsheet Excel export (`=SUM`, `=AVERAGE`).
+7. **Marketing & Waitlist:** Live Wix marketing landing page with waitlist capture.
+
+#### ⏳ OUT FOR NOW (Post-Launch Roadmap / "Coming Soon")
+- Cross-platform Flutter / React Native mobile apps
+- Multi-currency virtual neobanking wallets & IBANs
+- FIX protocol and direct brokerage execution
+- Live Plaid / PSD2 bank aggregators (use Plaid Sandbox or CSV import)
+- Internal gRPC inter-service communication (simplified to plain REST)
+- Hardware WebAuthn / FIDO2 Passkeys (ship JWT first; add biometric passkeys in Phase 2)
+
+---
+
+## 🏗️ Simplified Architecture
+
+Rather than maintaining 5 separate microservice containers, the production backend deploys as **one unified NestJS container** while keeping internal domain separation into modular NestJS modules:
 
 ```
 wertbot/
 ├── apps/
-│   ├── web/                     # React 18, Vite, TailwindCSS, Recharts
-│   ├── backend/
-│   │   ├── api-gateway/         # NestJS Gateway, Auth, Idempotency Middleware
-│   │   ├── pfm-service/         # PFM Ledger, MCC Matrix & Card Intelligence Engine
-│   │   ├── ai-service/          # Gemini 2.5 Pro, Persona Router & Market News
-│   │   ├── banking-service/     # Open Banking Webhooks & SMS Fallback Ingress
-│   │   └── trading-service/     # HFT Engine, Worker Threads, Price Streams
+│   ├── web/                         # React 18, Vite, TailwindCSS, Recharts
+│   └── backend/
+│       ├── api-gateway/             # Gateway Ingress, Auth (JWT + Refresh), Rate Limiter
+│       ├── pfm-service/             # Ledger, Minor-Units Accounting, Card Concierge
+│       ├── ai-service/              # Advisor Chat Router & Valuation Tools
+│       ├── signals-service/         # Indicators, Walk-Forward Backtester & WS Gateway
+│       ├── banking-service/         # Banking Ingress & Plaid Sandbox
+│       └── trading-service/         # [Coming Soon] FIX Engine & Brokerage DMA
 ├── libs/
-│   ├── shared-types/            # Shared DTOs, Enums, and Domain Interfaces
-│   └── proto/                   # gRPC Protocol Buffer definitions
+│   └── shared-types/                # Shared DTOs, Enums, Interfaces, Minor-Unit Math
 ├── database/
-│   ├── migrations/              # SQL Migrations (001_initial, 002_idempotency)
-│   └── scripts/                 # Migration runner and database seeders
+│   └── migrations/                  # PostgreSQL 16 migrations (001 to 003)
+├── .github/
+│   └── workflows/ci.yml             # Automated CI (Lint, Typecheck, Test, Build)
 └── infra/
-    └── docker/                  # PostgreSQL 16 & Redis infrastructure setup
+    └── docker/                      # Single-container production Dockerfile & compose
 ```
 
 ---
 
-## Phase 1 Implementation Summary
+## 📅 Day-by-Day Execution Plan
 
-Phase 1 establishes the core infrastructure, financial ledger integrity, real-time data ingress drivers, multi-agent AI router, and valuation UI components.
+| Day | Date | Milestone / Objective | Status |
+| :---: | :---: | :--- | :---: |
+| **Day 1** | **Oct 6** | **Scope Freeze:** Lock In/Out scope, line endings (`.gitattributes`), `.gitignore` secrets hardening, root dependencies, build order, add `@wertbot/signals-service`, and establish CI pipeline. | **COMPLETED** |
+| **Day 2** | **Oct 7** | **Unified Backend:** Merge backend into single NestJS app, environment validation, hosted PostgreSQL, migrations 001–003, and JWT refresh token auth. | Planned |
+| **Day 3** | **Oct 8** | **PFM & Ledger:** Integer minor units ledger, CSV transaction importer, category classification, and card concierge table. | Planned |
+| **Day 4** | **Oct 9** | **AI Signals & Backtesting:** Real candle data feed, walk-forward statistical hurdle filtering, and real-time WebSocket streaming. | Planned |
+| **Day 5** | **Oct 10** | **Web Frontend Integration:** Port responsive dashboard into `apps/web` connected to live unified REST & WebSocket API. | Planned |
+| **Day 6** | **Oct 11** | **AI Advisor & Valuation:** Advisor tool-calling for deterministic numbers, dedicated Valuation Football Field page, and formula Excel export. | Planned |
+| **Day 7** | **Oct 12** | **Hardening & Security:** Idempotency enforcement, helmet headers, strict CORS, rate limiting, and audit trail triggers. | Planned |
+| **Day 8** | **Oct 13** | **Staging Deployment:** End-to-end container deployment, CI/CD automated push, custom domain, HTTPS, and health monitoring alerts. | Planned |
+| **Day 9** | **Oct 14** | **Verification Day:** Playwright end-to-end smoke tests, load testing, database backup/restore rehearsal, and bug bash. | Buffer |
+| **Day 10** | **Oct 15–16** | **Production Release:** Production launch, rollback verification, final documentation, live demo, and Wix waitlist live. | Buffer |
 
-### 1. Financial Ledger & Minor Currency Unit Accounting
-To eliminate IEEE-754 double-precision floating-point precision errors (e.g., 0.1 + 0.2 balance drift), all currency values across PostgreSQL tables, APIs, and microservices are handled strictly in integer minor units (e.g., $10.50 is stored and processed as 1050 cents).
-- Ledger columns: `balance_minor`, `amount_minor`, `limit_minor`, `fees_minor`.
-- Database schema: PostgreSQL 16 with native JSONB columns for flexible AI context caching, replacing dual-database dependencies.
-
-### 2. Real-Time Transaction Ingress (Open Banking & Fallback)
-- Primary Ingress Driver: Plaid and PSD2 Open Banking Webhooks (`/banking/webhooks/open-banking`).
-- Secondary Fallback: Android SMS transaction scraping endpoint (`/banking/transactions/sms-scrape`).
-- Ingress Pipeline: Incoming payloads are parsed, assigned Merchant Category Codes (MCC), converted into integer minor units, and emitted to transaction processing queues.
-
-### 3. Security, Replay Protection & Audit Trails
-- Idempotency Middleware: Evaluates `Idempotency-Key` HTTP headers on all POST/PUT payment and trade routes to prevent double-charging during network retries.
-- Immutable Audit Logging: Captures every transaction modification, trade execution, and AI prompt request in an immutable `audit_log` PostgreSQL table with client IP, timestamp, and metadata tracing.
-- Passwordless WebAuthn / Passkey Authentication: Support for hardware-backed biometrics (Touch ID, Face ID, Windows Hello) alongside fallback JWT auth.
-
-### 4. Single-Thread Event Loop Offloading
-High-frequency quantitative calculations (RSI, MACD, Bollinger Bands, Order-Book Delta) are offloaded from Node.js single-threaded event loop to dedicated `worker_threads` (`analysis.worker.js`).
-- Target Latency: Sub-50ms execution from market tick ingestion to technical signal generation.
-
-### 5. Multi-Agent AI Orchestration System
-Replaced external proprietary brand names with domain-scoped microservice personas, routed centrally via `ChatRouterService` in `ai-service`:
-
-| Agent Persona | Identifier | Core Technical Scope |
-|---|---|---|
-| Daily PFM Advisor | `agent-pfm-advisor` | Tracks micro-transactions, analyzes burn rates, compares expenses against global cost-of-living benchmarks. |
-| Card Concierge | `agent-card-concierge` | Matches vendor MCC codes against user card portfolios to optimize cashback, points, lounge access, and movie perks. Handles card portfolio inputs and global card picks. |
-| Global Quant Advisor | `agent-quant-advisor` | Formulates asset allocation across Fixed Deposits (FDs), SIPs, Mutual Funds, Forex, and Crypto using live central bank policy updates. |
-| Market Research Engine | `agent-market-research` | Institutional search across company filings (10-K, 10-Q), earnings call transcripts, and valuation multiples. |
-
-### 6. Interactive Frontend Components & Valuation Suite
-- Valuation Football Field Chart: Renders 52-Week Range, DCF Intrinsic Fair Value, Analyst Targets, Comps Multiples, and LBO Floor on a horizontal range visualization against current market price.
-- Dynamic Formula Excel Export: Export utility generating native spreadsheet formulas (`=SUM(...)`, `=AVERAGE(...)`) for financial auditability.
+> **Buffer & Scope Contingency:** If timeline slips, features will be trimmed in this order: Valuation page → AI Advisor → Excel Export. Core Tracker, Card Concierge, and AI Signals are non-negotiable.
 
 ---
 
-## Local Setup & Development Instructions
+## 🛡️ Production Reliability Checklist
 
-### Prerequisites
-- Node.js 20.x or higher
-- PostgreSQL 16 (or Docker Compose)
-- npm 10.x
-
+- [x] **CI Pipeline:** Green GitHub Actions pipeline on every push to `main` (Lint, Typecheck, Test, Build).
+- [x] **Repository Sanitation:** No secrets in Git history; strict `.gitignore` and LF `.gitattributes`.
+- [x] **AI Signals Engine:** Walk-forward backtester requiring >= 55% WinRate and >= 1.2 Sharpe ratio before symbol qualification.
+- [ ] **Hosted Database:** Automated migrations running on deploy with rollback capabilities.
+- [ ] **Health & Observability:** `/health` and `/ready` probes with uptime alerts.
+- [ ] **Security:** Idempotency keys on state-changing routes, Rate limiting, Helmet headers, locked CORS.
+- [ ] **Compliance:** Regulatory disclaimer displayed on all AI signals and valuation outputs: *"Informational purposes only. Not investment advice."*
 
 ---
 
-## Roadmap & Future Expansion
+## 💻 Local Development Commands
 
-### Phase 2: Mobile Ecosystem & Real-Time Push Ingress
-- Cross-Platform Mobile Application: Develop native mobile clients for iOS and Android using Flutter / React Native.
-- Real-Time Push Notification Engine: Implement Firebase Cloud Messaging (FCM) and Apple Push Notification service (APNs) for actionable 1-tap alerts (e.g., instant card swipe recommendation when entering a restaurant).
-- Direct Brokerage OAuth Integration: Direct API integration with Alpaca, Interactive Brokers, and Plaid Investments for automated portfolio synchronization.
-- Hardware WebAuthn Authenticator: Native FIDO2 / Passkey registration flow stored in device Secure Enclave / Keystore.
+```bash
+# Install dependencies across all monorepo workspaces
+npm install
 
-### Phase 3: Neobanking Wallets & Institutional Execution
-- Multi-Currency Virtual Wallets: Issue virtual IBANs for EUR transfers and ACH routing numbers for USD accounts.
-- Institutional Order Execution: Integration of FIX protocol (Financial Information eXchange) for direct market access (DMA) across crypto and equities.
-- Predictive Machine Learning Models: Train local risk and churn prediction models on historical user spend patterns to proactively optimize capital allocation.
+# Run automated tests
+npm test
+
+# Run ESLint across monorepo
+npm run lint
+
+# Run TypeScript compiler checks
+npm run typecheck
+
+# Build all libraries, backend services, and web frontend in ordered sequence
+npm run build
+
+# Start individual services in development mode
+npm run dev:signals    # Starts AI Signals Service (Port 3004)
+npm run dev:gateway    # Starts API Gateway (Port 3000)
+npm run dev:web        # Starts React + Vite Frontend (Port 5173)
+```
