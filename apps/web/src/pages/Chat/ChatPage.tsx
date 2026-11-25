@@ -5,11 +5,8 @@ import {
   User,
   Sparkles,
   RefreshCw,
-  Zap,
   Shield,
-  PieChart,
   Search,
-  Calculator,
   DollarSign,
   History,
   Edit2,
@@ -56,7 +53,8 @@ const AI_ENGINES: AiEngineConfig[] = [
     category: 'budget',
     icon: DollarSign,
     tagline: 'Minimal Spending & Budget Optimization Coach',
-    welcomeMessage: 'Welcome! I am **WertBot PFM Advisor (agent-pfm-advisor)**. I track your daily micro-transactions, detect overspending patterns, compare expenses against global benchmarks, and help you minimize daily burn rate. How can I optimize your budget today?',
+    welcomeMessage:
+      'Welcome! I am **WertBot PFM Advisor (agent-pfm-advisor)**. I track your daily micro-transactions, detect overspending patterns, compare expenses against global benchmarks, and help you minimize daily burn rate. How can I optimize your budget today?',
     sampleMessages: [
       'Show my dining vs grocery spending breakdown this month',
       'Where can I reduce non-essential daily burn rates?',
@@ -69,7 +67,8 @@ const AI_ENGINES: AiEngineConfig[] = [
     category: 'budget',
     icon: CreditCard,
     tagline: 'Vendor MCC Matcher, Lounge Access & Perks Optimizer',
-    welcomeMessage: 'Hello! I am **WertBot Card Concierge (agent-card-concierge)**. I match vendor Merchant Category Codes (MCC) against your credit/debit cards to ensure you swipe the optimal card for max cashback, points, lounge access, and movie perks globally. Tell me your card portfolio or vendor name!',
+    welcomeMessage:
+      'Hello! I am **WertBot Card Concierge (agent-card-concierge)**. I match vendor Merchant Category Codes (MCC) against your credit/debit cards to ensure you swipe the optimal card for max cashback, points, lounge access, and movie perks globally. Tell me your card portfolio or vendor name!',
     sampleMessages: [
       'I am spending $50 at Starbucks (MCC 5814). Which of my cards gives max rewards?',
       'Which credit card globally offers the best international airport lounge access?',
@@ -82,7 +81,8 @@ const AI_ENGINES: AiEngineConfig[] = [
     category: 'investing',
     icon: Shield,
     tagline: 'Investments, FDs, Mutual Funds, SIPs, Forex & Crypto',
-    welcomeMessage: 'Greetings! I am **WertBot Quant Advisor (agent-quant-advisor)**. I provide institutional wealth allocation strategies across global equities, fixed deposits (FDs), mutual funds, SIPs, Forex, and Crypto using live macroeconomic news and central bank policy data. Where shall we allocate your capital?',
+    welcomeMessage:
+      'Greetings! I am **WertBot Quant Advisor (agent-quant-advisor)**. I provide institutional wealth allocation strategies across global equities, fixed deposits (FDs), mutual funds, SIPs, Forex, and Crypto using live macroeconomic news and central bank policy data. Where shall we allocate your capital?',
     sampleMessages: [
       'What are the best guaranteed return Fixed Deposits and SIP mutual funds right now?',
       'Give me an optimal asset allocation for Forex & Crypto during current rate cut cycles',
@@ -95,7 +95,8 @@ const AI_ENGINES: AiEngineConfig[] = [
     category: 'research',
     icon: Search,
     tagline: 'Institutional SEC Filings, Company Financials & Current Affairs',
-    welcomeMessage: 'Hello! I am **WertBot Market Research Engine (agent-market-research)**. I perform deep search across company filings (10-K, 10-Q), earnings call transcripts, macro current affairs, and valuation multiples. What company or sector would you like to analyze?',
+    welcomeMessage:
+      'Hello! I am **WertBot Market Research Engine (agent-market-research)**. I perform deep search across company filings (10-K, 10-Q), earnings call transcripts, macro current affairs, and valuation multiples. What company or sector would you like to analyze?',
     sampleMessages: [
       'Compare P/E, EV/EBITDA, and FCF yields for MSFT vs GOOGL',
       'Summarize global central bank interest rate decisions and market sentiment',
@@ -113,63 +114,88 @@ function generateDynamicAiResponse(engineId: string, userQuery: string): string 
   const query = userQuery.trim().toLowerCase();
 
   if (engineId === 'agent-card-concierge') {
-    if (query.includes('starbucks') || query.includes('mcc 5814') || query.includes('dining') || query.includes('coffee')) {
-      return `💳 **WertBot Card Concierge (MCC 5814 Dining Match)**\n\n` +
+    if (
+      query.includes('starbucks') ||
+      query.includes('mcc 5814') ||
+      query.includes('dining') ||
+      query.includes('coffee')
+    ) {
+      return (
+        `💳 **WertBot Card Concierge (MCC 5814 Dining Match)**\n\n` +
         `Merchant Category: **MCC 5814 (Eating Places / Fast Food)**\n\n` +
         `### In-Transaction Card Recommendation\n` +
         `1. **🥇 Amex Gold Card (Recommended)** — Yields **4x Membership Rewards Points** (~$2.00 reward value on $50 spend).\n` +
         `2. **🥈 Chase Sapphire Preferred** — Yields **3x Ultimate Rewards Points** (~$1.50 reward value).\n` +
         `3. **🥉 HDFC Regalia Gold / RuPay Select** — Yields 4 reward points per ₹150 (~₹40 cashback equivalent).\n\n` +
-        `💡 **Perk Tip:** You also have 2 complimentary quarterly lounge accesses remaining on your registered Visa Signature card!`;
+        `💡 **Perk Tip:** You also have 2 complimentary quarterly lounge accesses remaining on your registered Visa Signature card!`
+      );
     }
     if (query.includes('lounge') || query.includes('airport')) {
-      return `✈️ **Global Airport Lounge & Perks Intelligence**\n\n` +
+      return (
+        `✈️ **Global Airport Lounge & Perks Intelligence**\n\n` +
         `### Top Global Lounge Access Cards\n` +
         `• **Capital One Venture X / Amex Platinum:** Unlimited Priority Pass & Centurion Lounge Access globally (+2 free guests).\n` +
         `• **HDFC Bank Regalia Gold / Infinia:** 12+ Complimentary International & Domestic Airport Lounge visits annually.\n` +
         `• **ICICI Saphiro / HSBC Cashback:** Complimentary quarter lounge accesses + movie ticket discounts on BookMyShow / Fandango.\n\n` +
-        `Would you like to register new cards to your portfolio matrix?`;
+        `Would you like to register new cards to your portfolio matrix?`
+      );
     }
-    return `💳 **WertBot Card Concierge Matrix**\n\n` +
+    return (
+      `💳 **WertBot Card Concierge Matrix**\n\n` +
       `Analyzed vendor & perk match for "${userQuery}":\n\n` +
       `• **MCC Classification:** Auto-detected category and matched against registered cards.\n` +
       `• **Optimal Swipe Card:** **Amex Gold** (4x multiplier on dining & groceries) or **Chase Sapphire** (3x travel).\n` +
-      `• **Missed Perk Warning:** None! You are earning maximum points for this transaction category.`;
+      `• **Missed Perk Warning:** None! You are earning maximum points for this transaction category.`
+    );
   }
 
   if (engineId === 'agent-quant-advisor') {
-    if (query.includes('fd') || query.includes('fixed deposit') || query.includes('sip') || query.includes('mutual fund')) {
-      return `📈 **WertBot Quant Wealth — FDs, SIPs & Mutual Funds**\n\n` +
+    if (
+      query.includes('fd') ||
+      query.includes('fixed deposit') ||
+      query.includes('sip') ||
+      query.includes('mutual fund')
+    ) {
+      return (
+        `📈 **WertBot Quant Wealth — FDs, SIPs & Mutual Funds**\n\n` +
         `### Guaranteed Income & Fixed Deposits (FDs)\n` +
         `• **High-Yield FDs (US / Global):** 5.0% - 5.25% APY on USD CDs.\n` +
         `• **High-Yield FDs (India):** 7.5% - 8.2% p.a. (Senior citizens up to 8.7% p.a.).\n\n` +
         `### Systematic Investment Plans (SIPs) & Mutual Funds\n` +
         `1. **Global Equity Index Funds (VTI / QQQ):** 10.5% historical CAGR.\n` +
         `2. **Flexi-Cap & Nifty 50 Index Mutual Funds:** 12.8% 10-year CAGR in emerging markets.\n\n` +
-        `**Compounding Calculation:** A monthly SIP of **$250 / ₹10,000** for 10 years @ 13% CAGR grows to **~$54,000 / ₹24.8 Lakhs**!`;
+        `**Compounding Calculation:** A monthly SIP of **$250 / ₹10,000** for 10 years @ 13% CAGR grows to **~$54,000 / ₹24.8 Lakhs**!`
+      );
     }
     if (query.includes('crypto') || query.includes('forex')) {
-      return `🌐 **Macro Wealth — Forex & Crypto Trading Analytics**\n\n` +
+      return (
+        `🌐 **Macro Wealth — Forex & Crypto Trading Analytics**\n\n` +
         `• **Forex Pair (EUR/USD):** 1.0892 (+0.12%) — Short-term bullish bias following ECB rate pause.\n` +
         `• **Crypto Pair (BTC/USD):** $67,450 (+3.42%) — Institutional ETF inflows remain net positive (+$380M today).\n` +
-        `• **Crypto Pair (ETH/USD):** $3,480 (+2.15%) — Staking yields averaging 3.4% APY.`;
+        `• **Crypto Pair (ETH/USD):** $3,480 (+2.15%) — Staking yields averaging 3.4% APY.`
+      );
     }
-    return `📈 **WertBot Quant Advisor Intelligence**\n\n` +
+    return (
+      `📈 **WertBot Quant Advisor Intelligence**\n\n` +
       `Macro market summary for "${userQuery}":\n\n` +
       `• **Global Interest Rates:** Federal Reserve (5.25%-5.50%), ECB (3.75%), RBI (6.50%).\n` +
-      `• **Asset Allocation Strategy:** 60% Global Stocks (VTI/QQQ), 25% Fixed Income FDs/Bonds, 15% Forex & Crypto Hedges.`;
+      `• **Asset Allocation Strategy:** 60% Global Stocks (VTI/QQQ), 25% Fixed Income FDs/Bonds, 15% Forex & Crypto Hedges.`
+    );
   }
 
   if (engineId === 'agent-pfm-advisor') {
-    return `💰 **WertBot Daily PFM & Minimal Spending Advisor**\n\n` +
+    return (
+      `💰 **WertBot Daily PFM & Minimal Spending Advisor**\n\n` +
       `Budget analysis for "${userQuery}":\n\n` +
       `• **Current Spend Status:** $1,820 spent of $4,500 monthly budget (40.4% used, 18 days remaining).\n` +
       `• **Daily Burn Rate:** $60.66/day (Target: < $75/day to hit $500 monthly savings goal).\n` +
-      `• **Actionable Cost-Cut Tip:** Dining expenses are 28.5% of total budget ($520). Preparing 3 meals at home this week will save **~$95.00** instantly!`;
+      `• **Actionable Cost-Cut Tip:** Dining expenses are 28.5% of total budget ($520). Preparing 3 meals at home this week will save **~$95.00** instantly!`
+    );
   }
 
   if (engineId === 'agent-market-research') {
-    return `📊 **WertBot Market Research & Company Intelligence**\n\n` +
+    return (
+      `📊 **WertBot Market Research & Company Intelligence**\n\n` +
       `Research analysis for "${userQuery}":\n\n` +
       `| Ticker | Market Cap | P/E Ratio | EV/EBITDA | FCF Yield | Revenue Growth (YoY) |\n` +
       `|---|---|---|---|---|---|\n` +
@@ -177,7 +203,8 @@ function generateDynamicAiResponse(engineId: string, userQuery: string): string 
       `| **GOOGL**| $2.20T | 21.5x | 14.8x | 4.8% | +14.5% |\n` +
       `| **NVDA** | $2.95T | 42.0x | 31.0x | 2.8% | +122.0% |\n` +
       `| **AAPL** | $3.30T | 32.5x | 24.1x | 3.6% | +6.1% |\n\n` +
-      `**Executive Takeaway:** GOOGL trades at an attractive 21.5x P/E multiple with strong Free Cash Flow generation ($69B FCF).`;
+      `**Executive Takeaway:** GOOGL trades at an attractive 21.5x P/E multiple with strong Free Cash Flow generation ($69B FCF).`
+    );
   }
 
   return `🤖 **WertBot Financial Co-Pilot**\n\nRegarding "${userQuery}": Analyzed with active financial context and live global news feeds. Connected accounts show healthy asset allocation across checking, savings, and investments.`;
@@ -365,7 +392,8 @@ export function ChatPage() {
         },
       );
 
-      aiText = res.data?.data?.response || res.data?.response || generateDynamicAiResponse(activeEngine.id, content);
+      aiText =
+        res.data?.data?.response || res.data?.response || generateDynamicAiResponse(activeEngine.id, content);
     } catch {
       // Dynamic fallback
       aiText = generateDynamicAiResponse(activeEngine.id, content);
@@ -385,7 +413,9 @@ export function ChatPage() {
       // Auto-update session title if it's currently generic
       const currentSession = savedSessions.find((s) => s.id === activeSessionId);
       const isDefaultTitle = currentSession?.title.includes('Chat (');
-      const newTitle = isDefaultTitle ? content.slice(0, 30) + (content.length > 30 ? '...' : '') : currentSession?.title || content.slice(0, 30);
+      const newTitle = isDefaultTitle
+        ? content.slice(0, 30) + (content.length > 30 ? '...' : '')
+        : currentSession?.title || content.slice(0, 30);
 
       const updatedSessions = savedSessions.map((s) => {
         if (s.id === activeSessionId) {
@@ -439,7 +469,9 @@ export function ChatPage() {
   ] as const;
 
   return (
-    <div style={{ height: 'calc(100vh - 4rem)', display: 'flex', gap: '1rem', maxWidth: 1280, margin: '0 auto' }}>
+    <div
+      style={{ height: 'calc(100vh - 4rem)', display: 'flex', gap: '1rem', maxWidth: 1280, margin: '0 auto' }}
+    >
       {/* ── Left Chat History Drawer ─────────────────────────── */}
       <div
         style={{
@@ -455,19 +487,43 @@ export function ChatPage() {
         }}
       >
         {/* Sidebar Header */}
-        <div style={{ padding: '0.85rem', borderBottom: '1px solid var(--bg-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div
+          style={{
+            padding: '0.85rem',
+            borderBottom: '1px solid var(--bg-border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
           {isSidebarOpen ? (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.88rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                }}
+              >
                 <History size={16} color="var(--color-primary)" />
                 <span>Chat History ({savedSessions.length})</span>
               </div>
-              <button onClick={() => setIsSidebarOpen(false)} className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.4rem' }}>
+              <button
+                onClick={() => setIsSidebarOpen(false)}
+                className="btn btn-ghost btn-sm"
+                style={{ padding: '0.2rem 0.4rem' }}
+              >
                 <ChevronLeft size={16} />
               </button>
             </>
           ) : (
-            <button onClick={() => setIsSidebarOpen(true)} className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.4rem', margin: '0 auto' }}>
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="btn btn-ghost btn-sm"
+              style={{ padding: '0.2rem 0.4rem', margin: '0 auto' }}
+            >
               <ChevronRight size={16} />
             </button>
           )}
@@ -481,7 +537,13 @@ export function ChatPage() {
               <button
                 onClick={() => createNewChatSession(activeEngine)}
                 className="btn btn-primary"
-                style={{ width: '100%', justifyContent: 'center', fontSize: '0.82rem', padding: '0.55rem', borderRadius: 'var(--radius-lg)' }}
+                style={{
+                  width: '100%',
+                  justifyContent: 'center',
+                  fontSize: '0.82rem',
+                  padding: '0.55rem',
+                  borderRadius: 'var(--radius-lg)',
+                }}
               >
                 <PlusCircle size={15} />
                 <span>New Chat Session</span>
@@ -489,9 +551,25 @@ export function ChatPage() {
             </div>
 
             {/* Saved Chat Sessions List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <div
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                padding: '0.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.35rem',
+              }}
+            >
               {savedSessions.length === 0 ? (
-                <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                <div
+                  style={{
+                    padding: '1.5rem 0.5rem',
+                    textAlign: 'center',
+                    fontSize: '0.75rem',
+                    color: 'var(--text-muted)',
+                  }}
+                >
                   No saved conversations yet. Start chatting below!
                 </div>
               ) : (
@@ -517,10 +595,17 @@ export function ChatPage() {
                         transition: 'all 0.15s',
                       }}
                     >
-                      <Icon size={14} color={isActive ? 'var(--color-primary)' : 'var(--text-muted)'} style={{ flexShrink: 0 }} />
+                      <Icon
+                        size={14}
+                        color={isActive ? 'var(--color-primary)' : 'var(--text-muted)'}
+                        style={{ flexShrink: 0 }}
+                      />
 
                       {isEditing ? (
-                        <form onSubmit={(e) => handleSaveRename(e, session.id)} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <form
+                          onSubmit={(e) => handleSaveRename(e, session.id)}
+                          style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                        >
                           <input
                             type="text"
                             value={editingTitle}
@@ -538,26 +623,58 @@ export function ChatPage() {
                               outline: 'none',
                             }}
                           />
-                          <button type="submit" className="btn btn-ghost btn-sm" style={{ padding: '0.2rem' }}>
+                          <button
+                            type="submit"
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: '0.2rem' }}
+                          >
                             <Check size={13} color="var(--color-accent)" />
                           </button>
-                          <button type="button" onClick={(e) => { e.stopPropagation(); setEditingSessionId(null); }} className="btn btn-ghost btn-sm" style={{ padding: '0.2rem' }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingSessionId(null);
+                            }}
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: '0.2rem' }}
+                          >
                             <X size={13} color="var(--color-danger)" />
                           </button>
                         </form>
                       ) : (
                         <>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '0.8rem', fontWeight: isActive ? 700 : 500, color: isActive ? 'var(--color-primary)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <div
+                              style={{
+                                fontSize: '0.8rem',
+                                fontWeight: isActive ? 700 : 500,
+                                color: isActive ? 'var(--color-primary)' : 'var(--text-primary)',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
                               {session.title}
                             </div>
                             <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                              {engineConfig?.label || 'AI'} · {new Date(session.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                              {engineConfig?.label || 'AI'} ·{' '}
+                              {new Date(session.updatedAt).toLocaleDateString([], {
+                                month: 'short',
+                                day: 'numeric',
+                              })}
                             </div>
                           </div>
 
                           {/* Inline Rename & Delete Buttons */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', opacity: isActive ? 1 : 0.6 }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                              opacity: isActive ? 1 : 0.6,
+                            }}
+                          >
                             <button
                               title="Rename Chat"
                               onClick={(e) => handleStartRename(e, session)}
@@ -592,7 +709,11 @@ export function ChatPage() {
         <div style={{ marginBottom: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.6rem' }}>
             {!isSidebarOpen && (
-              <button onClick={() => setIsSidebarOpen(true)} className="btn btn-ghost btn-sm" style={{ padding: '0.4rem' }}>
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="btn btn-ghost btn-sm"
+                style={{ padding: '0.4rem' }}
+              >
                 <History size={18} color="var(--color-primary)" />
               </button>
             )}
@@ -613,10 +734,15 @@ export function ChatPage() {
             <div>
               <h1 style={{ fontSize: '1.3rem', marginBottom: 0 }}>AI Advisor Persona Matrix</h1>
               <p style={{ fontSize: '0.75rem', marginBottom: 0, color: 'var(--text-muted)' }}>
-                Real-world AI models: Kuber.AI · Copilot Money · FreeFinancialPlan · PortfolioPilot · Wealthfront · Danelfin · AlphaSense · FinChat.io
+                Real-world AI models: Kuber.AI · Copilot Money · FreeFinancialPlan · PortfolioPilot ·
+                Wealthfront · Danelfin · AlphaSense · FinChat.io
               </p>
             </div>
-            <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={() => createNewChatSession(activeEngine)}>
+            <button
+              className="btn btn-ghost btn-sm"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => createNewChatSession(activeEngine)}
+            >
               <RefreshCw size={14} />
               New Chat
             </button>
@@ -625,8 +751,19 @@ export function ChatPage() {
           {/* Engine Categories Selector */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             {categories.map((cat) => (
-              <div key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', minWidth: 220 }}>
+              <div
+                key={cat.key}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    color: 'var(--text-muted)',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    minWidth: 220,
+                  }}
+                >
                   {cat.label}
                 </span>
                 <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
@@ -693,7 +830,9 @@ export function ChatPage() {
           }}
         >
           <Sparkles size={13} />
-          <span>Active Engine: <strong>{activeEngine.label}</strong> — {activeEngine.tagline}</span>
+          <span>
+            Active Engine: <strong>{activeEngine.label}</strong> — {activeEngine.tagline}
+          </span>
         </div>
 
         {/* Messages Container */}
@@ -742,7 +881,11 @@ export function ChatPage() {
                     justifyContent: 'center',
                   }}
                 >
-                  {msg.role === 'user' ? <User size={13} color="var(--text-secondary)" /> : <Bot size={13} color="white" />}
+                  {msg.role === 'user' ? (
+                    <User size={13} color="var(--text-secondary)" />
+                  ) : (
+                    <Bot size={13} color="white" />
+                  )}
                 </div>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                   {msg.role === 'user' ? 'You' : activeEngine.label}
@@ -754,7 +897,15 @@ export function ChatPage() {
 
               {/* Chat Bubble */}
               <div className={msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}>
-                <p style={{ color: 'inherit', lineHeight: 1.6, fontSize: '0.88rem', marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+                <p
+                  style={{
+                    color: 'inherit',
+                    lineHeight: 1.6,
+                    fontSize: '0.88rem',
+                    marginBottom: 0,
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
                   {msg.content}
                 </p>
               </div>
