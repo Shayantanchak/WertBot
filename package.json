@@ -1,64 +1,67 @@
 {
   "name": "wertbot",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "WertBot — AI-powered financial co-pilot. Personal Finance, AI Advisory, Neobanking.",
+  "description": "WertBot — personal finance co-pilot: spending tracker, card concierge, market signals and an AI advisor.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
   "workspaces": [
-    "apps/web",
-    "apps/backend/api-gateway",
-    "apps/backend/pfm-service",
-    "apps/backend/ai-service",
-    "apps/backend/signals-service",
-    "apps/backend/trading-service",
-    "apps/backend/banking-service",
-    "libs/shared-types",
-    "libs/proto"
+    "libs/money",
+    "libs/contracts",
+    "apps/api",
+    "apps/signals",
+    "apps/web"
   ],
   "scripts": {
-    "dev:web": "npm run dev --workspace=apps/web",
-    "dev:gateway": "npm run dev --workspace=apps/backend/api-gateway",
-    "dev:pfm": "npm run dev --workspace=apps/backend/pfm-service",
-    "dev:ai": "npm run dev --workspace=apps/backend/ai-service",
-    "dev:signals": "npm run dev --workspace=apps/backend/signals-service",
-    "dev:trading": "npm run dev --workspace=apps/backend/trading-service",
-    "dev:banking": "npm run dev --workspace=apps/backend/banking-service",
-    "dev:backend": "concurrently \"npm run dev:gateway\" \"npm run dev:pfm\" \"npm run dev:ai\" \"npm run dev:signals\"",
-    "docker:up": "docker-compose -f infra/docker/docker-compose.yml up -d",
-    "docker:down": "docker-compose -f infra/docker/docker-compose.yml down",
-    "docker:logs": "docker-compose -f infra/docker/docker-compose.yml logs -f",
-    "db:migrate": "node database/scripts/migrate.js",
-    "db:seed": "node database/scripts/seed.js",
-    "db:reset": "npm run docker:down && npm run docker:up && sleep 5 && npm run db:migrate && npm run db:seed",
-    "build:libs": "npm run build --workspace=libs/shared-types",
-    "build:backend": "npm run build --workspaces --if-present",
-    "build:web": "npm run build --workspace=apps/web",
-    "build": "npm run build:libs && npm run build:backend && npm run build:web",
-    "build:all": "npm run build",
-    "typecheck": "tsc --noEmit",
-    "start:all": "node scripts/start-all-services.js",
-    "test": "jest --passWithNoTests --runInBand",
+    "dev": "npm run build:libs && concurrently -n api,signals,web -c blue,magenta,green \"npm:dev:api\" \"npm:dev:signals\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:signals": "npm run dev -w apps/signals",
+    "dev:web": "npm run dev -w apps/web",
+    "build:libs": "npm run build -w libs/money && npm run build -w libs/contracts",
+    "build": "npm run build:libs && npm run build -w apps/api && npm run build -w apps/signals && npm run build -w apps/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "jest && npm run test -w apps/web",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "lint": "eslint .",
-    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
-    "proto:gen": "node scripts/proto-gen.js"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infra/docker/docker-compose.yml up -d --wait postgres redis",
+    "infra:down": "docker compose -f infra/docker/docker-compose.yml down",
+    "infra:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
+    "db:migrate": "npm run migration:run -w apps/api",
+    "db:revert": "npm run migration:revert -w apps/api",
+    "db:reset": "npm run infra:down -- -v && npm run infra:up && npm run db:migrate",
+    "keys:generate": "node scripts/generate-jwt-keys.mjs",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css,html}": [
+      "prettier --write"
+    ]
   },
   "devDependencies": {
-    "@types/jest": "^29.5.12",
-    "@types/node": "^22.5.4",
-    "concurrently": "^8.2.2",
-    "eslint": "^9.9.1",
+    "@eslint/js": "^9.39.0",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.18.0",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "fast-check": "^4.3.0",
+    "globals": "^16.4.0",
+    "husky": "^9.1.7",
     "jest": "^29.7.0",
-    "prettier": "^3.3.3",
-    "ts-jest": "^29.2.4",
-    "typescript": "^5.5.4"
-  },
-  "dependencies": {
-    "@nestjs/common": "^10.4.22",
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.4",
-    "lodash": "^4.18.1",
-    "typeorm": "^0.3.31",
-    "victory-vendor": "^37.3.6"
+    "lint-staged": "^16.2.0",
+    "prettier": "^3.6.0",
+    "ts-jest": "^29.4.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.0"
   }
 }

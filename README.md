@@ -1,112 +1,100 @@
-# WertBot & ApexValuation Suite
+# WertBot
 
-WertBot is an API-first financial engineering platform engineered for personal finance management, credit card reward intelligence, institutional stock valuation, and statistical AI market signals.
+**A personal finance co-pilot.** Track spending to the paisa, find the best card for every
+purchase, follow explainable market signals, and ask an AI advisor questions whose numbers
+are calculated by code — not guessed by a model.
 
----
+[Live demo](https://app.example.com) · [Try without signing up](https://app.example.com/?demo=1) ·
+[Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md) · [Roadmap](docs/ROADMAP.md)
 
-## 🎯 10-Day Focused Launch Plan (Deadline: Friday, October 16)
-
-To guarantee a reliable, production-ready, fully deployed release, the product scope has been strictly frozen. We prioritize shipping a rock-solid, end-to-end product over a sprawling, half-finished microservice mesh.
-
-### Scope for Day 10 Launch
-
-#### ✅ IN (Shipped by Day 10)
-1. **Authentication:** Sign-up & Login with JWT access and rotating refresh tokens (hashed in PostgreSQL/Redis).
-2. **Spending Tracker:** Double-entry ledger in integer minor units, manual transaction entry, CSV import, MCC categorization, and monthly burn-rate calculations.
-3. **Card Concierge:** Merchant MCC-to-card optimization matrix and recommendation table for maximum rewards/cashback.
-4. **AI Signals:** `@wertbot/signals-service` computing RSI, MACD, Bollinger Bands, ATR, and momentum on real candle data, filtered by strict walk-forward backtest hurdle rates and streamed via WebSocket.
-5. **AI Advisor Chat:** Domain financial copilot with deterministic calculations computed by code/tools rather than model hallucinations.
-6. **Valuation Suite:** Interactive Valuation Football-Field range chart and dynamic spreadsheet Excel export (`=SUM`, `=AVERAGE`).
-7. **Marketing & Waitlist:** Live Wix marketing landing page with waitlist capture.
-
-#### ⏳ OUT FOR NOW (Post-Launch Roadmap / "Coming Soon")
-- Cross-platform Flutter / React Native mobile apps
-- Multi-currency virtual neobanking wallets & IBANs
-- FIX protocol and direct brokerage execution
-- Live Plaid / PSD2 bank aggregators (use Plaid Sandbox or CSV import)
-- Internal gRPC inter-service communication (simplified to plain REST)
-- Hardware WebAuthn / FIDO2 Passkeys (ship JWT first; add biometric passkeys in Phase 2)
+<!-- Add a screenshot or 20-second GIF here: ![WertBot dashboard](docs/assets/dashboard.png) -->
 
 ---
 
-## 🏗️ Simplified Architecture
+## Features
 
-Rather than maintaining 5 separate microservice containers, the production backend deploys as **one unified NestJS container** while keeping internal domain separation into modular NestJS modules:
+|                      |                                                                                                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spending tracker** | Manual entry and a CSV import wizard (auto-detects columns and date formats, flags duplicates and bad rows). Categories and monthly burn rate. All money stored as integer minor units.                  |
+| **Card concierge**   | Merchant category (MCC) → the card that earns the most on it.                                                                                                                                            |
+| **Market signals**   | RSI, MACD, Bollinger Bands, ATR and momentum on real candles. A symbol only goes live after it beats the baseline in a walk-forward backtest. Every signal explains itself. Streams live over WebSocket. |
+| **AI advisor**       | Chat that calls tools for every figure and shows how each was calculated.                                                                                                                                |
+| **Valuation**        | Football-field range chart and a formula-based Excel export.                                                                                                                                             |
+| **Demo mode**        | The whole app with sample data, no account needed.                                                                                                                                                       |
 
-```
-wertbot/
-├── apps/
-│   ├── web/                         # React 18, Vite, TailwindCSS, Recharts
-│   └── backend/
-│       ├── api-gateway/             # Gateway Ingress, Auth (JWT + Refresh), Rate Limiter
-│       ├── pfm-service/             # Ledger, Minor-Units Accounting, Card Concierge
-│       ├── ai-service/              # Advisor Chat Router & Valuation Tools
-│       ├── signals-service/         # Indicators, Walk-Forward Backtester & WS Gateway
-│       ├── banking-service/         # Banking Ingress & Plaid Sandbox
-│       └── trading-service/         # [Coming Soon] FIX Engine & Brokerage DMA
-├── libs/
-│   └── shared-types/                # Shared DTOs, Enums, Interfaces, Minor-Unit Math
-├── database/
-│   └── migrations/                  # PostgreSQL 16 migrations (001 to 003)
-├── .github/
-│   └── workflows/ci.yml             # Automated CI (Lint, Typecheck, Test, Build)
-└── infra/
-    └── docker/                      # Single-container production Dockerfile & compose
+> Informational purposes only. Not investment advice.
+
+## Architecture
+
+Three independently deployable parts that share code only through `libs/*`:
+
+```mermaid
+flowchart LR
+  W[apps/web<br/>React + Vite<br/>Vercel / Cloudflare Pages] -- HTTPS REST --> A[apps/api<br/>NestJS<br/>auth · ledger · cards · advisor · valuation]
+  W -- WebSocket --> S[apps/signals<br/>NestJS + socket.io<br/>indicators · backtests]
+  A --> P[(Postgres<br/>Neon / Supabase)]
+  A --> R[(Redis<br/>Upstash)]
+  A -. signs RS256 JWT .-> W
+  S -. verifies with public key .-> W
 ```
 
----
+- `libs/contracts`: zod schemas for every request, response and WebSocket message.
+- `libs/money`: integer minor-unit arithmetic with property tests.
 
-## 📅 Day-by-Day Execution Plan
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules that keep these decoupled.
 
-| Day | Date | Milestone / Objective | Status |
-| :---: | :---: | :--- | :---: |
-| **Day 1** | **Oct 6** | **Scope Freeze:** Lock In/Out scope, line endings (`.gitattributes`), `.gitignore` secrets hardening, root dependencies, build order, add `@wertbot/signals-service`, and establish CI pipeline. | **COMPLETED** |
-| **Day 2** | **Oct 7** | **Unified Backend:** Merge backend into single NestJS app, environment validation, hosted PostgreSQL, migrations 001–003, and JWT refresh token auth. | Planned |
-| **Day 3** | **Oct 8** | **PFM & Ledger:** Integer minor units ledger, CSV transaction importer, category classification, and card concierge table. | Planned |
-| **Day 4** | **Oct 9** | **AI Signals & Backtesting:** Real candle data feed, walk-forward statistical hurdle filtering, and real-time WebSocket streaming. | Planned |
-| **Day 5** | **Oct 10** | **Web Frontend Integration:** Port responsive dashboard into `apps/web` connected to live unified REST & WebSocket API. | Planned |
-| **Day 6** | **Oct 11** | **AI Advisor & Valuation:** Advisor tool-calling for deterministic numbers, dedicated Valuation Football Field page, and formula Excel export. | Planned |
-| **Day 7** | **Oct 12** | **Hardening & Security:** Idempotency enforcement, helmet headers, strict CORS, rate limiting, and audit trail triggers. | Planned |
-| **Day 8** | **Oct 13** | **Staging Deployment:** End-to-end container deployment, CI/CD automated push, custom domain, HTTPS, and health monitoring alerts. | Planned |
-| **Day 9** | **Oct 14** | **Verification Day:** Playwright end-to-end smoke tests, load testing, database backup/restore rehearsal, and bug bash. | Buffer |
-| **Day 10** | **Oct 15–16** | **Production Release:** Production launch, rollback verification, final documentation, live demo, and Wix waitlist live. | Buffer |
+## Quick start
 
-> **Buffer & Scope Contingency:** If timeline slips, features will be trimmed in this order: Valuation page → AI Advisor → Excel Export. Core Tracker, Card Concierge, and AI Signals are non-negotiable.
-
----
-
-## 🛡️ Production Reliability Checklist
-
-- [x] **CI Pipeline:** Green GitHub Actions pipeline on every push to `main` (Lint, Typecheck, Test, Build).
-- [x] **Repository Sanitation:** No secrets in Git history; strict `.gitignore` and LF `.gitattributes`.
-- [x] **AI Signals Engine:** Walk-forward backtester requiring >= 55% WinRate and >= 1.2 Sharpe ratio before symbol qualification.
-- [ ] **Hosted Database:** Automated migrations running on deploy with rollback capabilities.
-- [ ] **Health & Observability:** `/health` and `/ready` probes with uptime alerts.
-- [ ] **Security:** Idempotency keys on state-changing routes, Rate limiting, Helmet headers, locked CORS.
-- [ ] **Compliance:** Regulatory disclaimer displayed on all AI signals and valuation outputs: *"Informational purposes only. Not investment advice."*
-
----
-
-## 💻 Local Development Commands
+**You need:** Node 22 (`nvm use`), npm 10, Docker Desktop.
 
 ```bash
-# Install dependencies across all monorepo workspaces
 npm install
+npm run infra:up          # Postgres + Redis in Docker
+npm run keys:generate     # prints JWT keys to paste into the .env files below
 
-# Run automated tests
-npm test
+cp apps/api/.env.example     apps/api/.env       # paste JWT_PRIVATE_KEY + JWT_PUBLIC_KEY
+cp apps/signals/.env.example apps/signals/.env   # paste JWT_PUBLIC_KEY
+cp apps/web/.env.example     apps/web/.env.local
 
-# Run ESLint across monorepo
-npm run lint
-
-# Run TypeScript compiler checks
-npm run typecheck
-
-# Build all libraries, backend services, and web frontend in ordered sequence
-npm run build
-
-# Start individual services in development mode
-npm run dev:signals    # Starts AI Signals Service (Port 3004)
-npm run dev:gateway    # Starts API Gateway (Port 3000)
-npm run dev:web        # Starts React + Vite Frontend (Port 5173)
+npm run db:migrate
+npm run dev               # api :3000 · signals :3001 · web :5173
 ```
+
+API docs (development only): http://localhost:3000/docs
+
+## Scripts
+
+| Command                            | What it does                                                    |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                      | Builds the shared libs, then runs api, signals and web together |
+| `npm run lint` / `lint:fix`        | ESLint (TypeScript + React + architecture boundaries)           |
+| `npm run typecheck`                | `tsc --noEmit` in every workspace                               |
+| `npm test`                         | Jest (libs, api, signals) + Vitest (web)                        |
+| `npm run build`                    | Libs → api → signals → web                                      |
+| `npm run format`                   | Prettier                                                        |
+| `npm run db:migrate` / `db:revert` | Apply / roll back one migration                                 |
+| `npm run db:reset`                 | Wipe local DB and re-run migrations                             |
+| `npm run infra:up` / `infra:down`  | Local Postgres + Redis                                          |
+
+## Project structure
+
+```
+apps/
+  api/        NestJS REST API (one deployable, many modules)
+  signals/    NestJS + socket.io signals service (separate deployable)
+  web/        React 18 + Vite + Tailwind v4
+libs/
+  contracts/  shared zod schemas (the only code apps share)
+  money/      integer minor-unit money math
+infra/docker/ Dockerfiles + local compose
+docs/         architecture, deployment, roadmap
+```
+
+## Contributing
+
+Branch from `main`, keep PRs small, and make sure `npm run lint && npm run typecheck && npm test`
+passes. A pre-commit hook formats staged files automatically.
+
+## License
+
+[MIT](LICENSE)

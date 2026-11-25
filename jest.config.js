@@ -1,22 +1,22 @@
+/**
+ * Jest runs backend + library tests (Node). The web app uses Vitest (see apps/web).
+ * No --passWithNoTests: an empty suite should fail CI, not pass silently.
+ * @type {import('jest').Config}
+ */
 module.exports = {
-  preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/apps', '<rootDir>/libs'],
-  testMatch: ['**/*.spec.ts', '**/*.test.ts'],
+  roots: ['<rootDir>/libs', '<rootDir>/apps/api', '<rootDir>/apps/signals'],
+  testMatch: ['**/*.spec.ts'],
   transform: {
-    '^.+\\.tsx?$': [
-      'ts-jest',
-      {
-        tsconfig: '<rootDir>/tsconfig.base.json',
-        isolatedModules: true,
-      },
-    ],
+    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }],
   },
-  moduleFileExtensions: ['ts', 'tsx', 'js', 'json'],
+  moduleFileExtensions: ['ts', 'js', 'json'],
   moduleNameMapper: {
-    '^@wertbot/shared-types$': '<rootDir>/libs/shared-types/src/index.ts',
+    '^@wertbot/money$': '<rootDir>/libs/money/src/index.ts',
+    '^@wertbot/contracts$': '<rootDir>/libs/contracts/src/index.ts',
   },
-  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/build/', '/apps/mobile/'],
-  coveragePathIgnorePatterns: ['/node_modules/', '/dist/', '/build/'],
+  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/legacy/'],
+  collectCoverageFrom: ['libs/*/src/**/*.ts', 'apps/{api,signals}/src/**/*.ts', '!**/*.spec.ts'],
+  coverageDirectory: '<rootDir>/coverage',
   testTimeout: 10000,
 };
