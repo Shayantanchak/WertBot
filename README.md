@@ -2,9 +2,8 @@
 
 **A personal finance co-pilot.** Track spending to the paisa, find the best card for every
 purchase, follow explainable market signals, and ask an AI advisor questions whose numbers
-are calculated by code — not guessed by a model.
+are calculated by code, not guessed by a model.
 
-[Live demo](https://app.example.com) · [Try without signing up](https://app.example.com/?demo=1) ·
 [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md) · [Roadmap](docs/ROADMAP.md)
 
 <!-- Add a screenshot or 20-second GIF here: ![WertBot dashboard](docs/assets/dashboard.png) -->
@@ -20,6 +19,7 @@ are calculated by code — not guessed by a model.
 | **Market signals**   | RSI, MACD, Bollinger Bands, ATR and momentum on real candles. A symbol only goes live after it beats the baseline in a walk-forward backtest. Every signal explains itself. Streams live over WebSocket. |
 | **AI advisor**       | Chat that calls tools for every figure and shows how each was calculated.                                                                                                                                |
 | **Valuation**        | Football-field range chart and a formula-based Excel export.                                                                                                                                             |
+| **Glass UI**         | Frosted-glass interface with a liquid sidebar, floating tabs and a mobile bottom bar. Dashboard, Wallet, Trading, Advisor, Valuation, Settings and Login pages share one design system.               |
 | **Demo mode**        | The whole app with sample data, no account needed.                                                                                                                                                       |
 
 > Informational purposes only. Not investment advice.
@@ -45,7 +45,20 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules that keep these 
 
 ## Quick start
 
-**You need:** Node 22 (`nvm use`), npm 10, Docker Desktop.
+**You need:** Node 22 (`nvm use`), npm 10, Docker Desktop (only for the full stack).
+
+### Just the web app (fastest)
+
+No database or API needed. The demo mode uses sample data.
+
+```bash
+npm install
+npm run dev:web           # http://localhost:5173/?demo=1
+```
+
+To open it on your phone (same Wi-Fi): `npm run dev -w apps/web -- --host`
+
+### Full stack
 
 ```bash
 npm install
@@ -60,6 +73,8 @@ npm run db:migrate
 npm run dev               # api :3000 · signals :3001 · web :5173
 ```
 
+On Windows PowerShell use `Copy-Item` instead of `cp`.
+
 API docs (development only): http://localhost:3000/docs
 
 ## Scripts
@@ -67,6 +82,7 @@ API docs (development only): http://localhost:3000/docs
 | Command                            | What it does                                                    |
 | ---------------------------------- | --------------------------------------------------------------- |
 | `npm run dev`                      | Builds the shared libs, then runs api, signals and web together |
+| `npm run dev:web`                  | Runs only the web app                                           |
 | `npm run lint` / `lint:fix`        | ESLint (TypeScript + React + architecture boundaries)           |
 | `npm run typecheck`                | `tsc --noEmit` in every workspace                               |
 | `npm test`                         | Jest (libs, api, signals) + Vitest (web)                        |
@@ -82,18 +98,44 @@ API docs (development only): http://localhost:3000/docs
 apps/
   api/        NestJS REST API (one deployable, many modules)
   signals/    NestJS + socket.io signals service (separate deployable)
-  web/        React 18 + Vite + Tailwind v4
+  web/        React 18 + Vite + Tailwind v4 + framer-motion (glass UI)
+    src/
+      components/layout/   AppShell: liquid sidebar, top bar, mobile nav
+      components/ui/       GlassCard, GlassTabs, StatsCard
+      pages/               Dashboard, Wallet, Trading, Chat, Valuation, Settings, Auth
+      styles/              app.css (Tailwind) + glass.css (design system)
 libs/
   contracts/  shared zod schemas (the only code apps share)
   money/      integer minor-unit money math
 infra/docker/ Dockerfiles + local compose
 docs/         architecture, deployment, roadmap
+legacy/       old backend, parked until each module is ported
 ```
+
+## Continuous integration
+
+Every pull request runs lint, type checks, tests and build, plus Docker builds for the api and
+signals services. Deploy jobs stay skipped until deploy secrets are configured.
+The `main` branch is protected: changes go in through a pull request with passing checks.
 
 ## Contributing
 
 Branch from `main`, keep PRs small, and make sure `npm run lint && npm run typecheck && npm test`
 passes. A pre-commit hook formats staged files automatically.
+
+```bash
+git switch -c feat/my-change
+# ...edit, then:
+git add -A && git commit -m "feat(web): describe the change"
+git push -u origin feat/my-change     # then open a pull request on GitHub
+```
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
+(`feat`, `fix`, `chore`, `docs`).
+
+## Security
+
+Never commit `.env` files or keys. See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ## License
 
