@@ -19,7 +19,7 @@ are calculated by code, not guessed by a model.
 | **Market signals**   | RSI, MACD, Bollinger Bands, ATR and momentum on real candles. A symbol only goes live after it beats the baseline in a walk-forward backtest. Every signal explains itself. Streams live over WebSocket. |
 | **AI advisor**       | Chat that calls tools for every figure and shows how each was calculated.                                                                                                                                |
 | **Valuation**        | Football-field range chart and a formula-based Excel export.                                                                                                                                             |
-| **Glass UI**         | Frosted-glass interface with a liquid sidebar, floating tabs and a mobile bottom bar. Dashboard, Wallet, Trading, Advisor, Valuation, Settings and Login pages share one design system.               |
+| **Glass UI**         | Frosted-glass interface with a liquid sidebar, floating tabs and a mobile bottom bar. Dashboard, Wallet, Trading, Advisor, Valuation, Settings and Login pages share one design system.                  |
 | **Demo mode**        | The whole app with sample data, no account needed.                                                                                                                                                       |
 
 > Informational purposes only. Not investment advice.
