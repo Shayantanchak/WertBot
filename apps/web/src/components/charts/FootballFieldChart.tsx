@@ -1,5 +1,5 @@
 import React from 'react';
-import { ValuationFootballFieldData, ValuationRange } from '@wertbot/shared-types';
+import { ValuationFootballFieldData, ValuationRange } from '@wertbot/contracts';
 import { TrendingUp, BarChart3, Info } from 'lucide-react';
 
 interface FootballFieldChartProps {
@@ -9,25 +9,39 @@ interface FootballFieldChartProps {
 const DEFAULT_VALUATION_DATA: ValuationFootballFieldData = {
   symbol: 'AAPL',
   companyName: 'Apple Inc.',
-  currentPrice: 224.50,
+  currentPrice: 224.5,
   currency: 'USD',
   asOfDate: new Date().toLocaleDateString(),
   ranges: [
     { methodology: '52-Week Trading Range', min: 164.08, max: 237.23, base: 200.65, color: 'bg-slate-600' },
-    { methodology: 'DCF Intrinsic Fair Value', min: 210.00, max: 260.00, base: 235.00, color: 'bg-emerald-500' },
-    { methodology: 'Analyst Target Price (Wall St)', min: 185.00, max: 275.00, base: 240.00, color: 'bg-cyan-500' },
-    { methodology: 'Comps P/E Multiple (28.5x-34x)', min: 195.00, max: 245.00, base: 220.00, color: 'bg-indigo-500' },
-    { methodology: 'LBO Floor Valuation (12x EBITDA)', min: 155.00, max: 190.00, base: 172.50, color: 'bg-amber-500' },
+    { methodology: 'DCF Intrinsic Fair Value', min: 210.0, max: 260.0, base: 235.0, color: 'bg-emerald-500' },
+    {
+      methodology: 'Analyst Target Price (Wall St)',
+      min: 185.0,
+      max: 275.0,
+      base: 240.0,
+      color: 'bg-cyan-500',
+    },
+    {
+      methodology: 'Comps P/E Multiple (28.5x-34x)',
+      min: 195.0,
+      max: 245.0,
+      base: 220.0,
+      color: 'bg-indigo-500',
+    },
+    {
+      methodology: 'LBO Floor Valuation (12x EBITDA)',
+      min: 155.0,
+      max: 190.0,
+      base: 172.5,
+      color: 'bg-amber-500',
+    },
   ],
 };
 
 export const FootballFieldChart: React.FC<FootballFieldChartProps> = ({ data = DEFAULT_VALUATION_DATA }) => {
   // Calculate global min and max for chart scale
-  const allValues = [
-    data.currentPrice,
-    ...data.ranges.map((r) => r.min),
-    ...data.ranges.map((r) => r.max),
-  ];
+  const allValues = [data.currentPrice, ...data.ranges.map((r) => r.min), ...data.ranges.map((r) => r.max)];
   const globalMin = Math.floor(Math.min(...allValues) * 0.9);
   const globalMax = Math.ceil(Math.max(...allValues) * 1.1);
   const totalSpan = globalMax - globalMin;
@@ -57,7 +71,9 @@ export const FootballFieldChart: React.FC<FootballFieldChartProps> = ({ data = D
 
         <div className="flex items-center gap-4 bg-slate-900/80 px-4 py-2.5 rounded-lg border border-slate-800">
           <div>
-            <div className="text-xs text-slate-400 uppercase tracking-wider font-medium">Current Market Price</div>
+            <div className="text-xs text-slate-400 uppercase tracking-wider font-medium">
+              Current Market Price
+            </div>
             <div className="text-xl font-extrabold text-cyan-400 font-mono">
               ${data.currentPrice.toFixed(2)} {data.currency}
             </div>
@@ -137,7 +153,9 @@ export const FootballFieldChart: React.FC<FootballFieldChartProps> = ({ data = D
       <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center gap-2 text-xs text-slate-400">
         <Info className="w-4 h-4 text-cyan-400 flex-shrink-0" />
         <span>
-          The Football Field Chart aggregates DCF intrinsic value, analyst consensus price targets, LBO floor, and market multiple ranges to evaluate fair value against the current price (${data.currentPrice.toFixed(2)}).
+          The Football Field Chart aggregates DCF intrinsic value, analyst consensus price targets, LBO floor,
+          and market multiple ranges to evaluate fair value against the current price ($
+          {data.currentPrice.toFixed(2)}).
         </span>
       </div>
     </div>

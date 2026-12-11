@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export interface UserProfile {
   id: string;
@@ -6,11 +6,23 @@ export interface UserProfile {
   fullName: string;
 }
 
-export function useAuthStore(selector?: (state: any) => any) {
+export interface AuthState {
+  user: UserProfile | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  login: (userData: UserProfile, authToken: string) => void;
+  logout: () => void;
+}
+
+export function useAuthStore(): AuthState;
+export function useAuthStore<T>(selector: (state: AuthState) => T): T;
+export function useAuthStore<T>(selector?: (state: AuthState) => T): AuthState | T {
   const [user, setUser] = useState<UserProfile | null>(() => {
     try {
       const stored = localStorage.getItem('wertbot_user');
-      return stored ? JSON.parse(stored) : { id: 'usr_demo_1', email: 'user@wertbot.io', fullName: 'WertBot User' };
+      return stored
+        ? (JSON.parse(stored) as UserProfile)
+        : { id: 'usr_demo_1', email: 'user@wertbot.io', fullName: 'WertBot User' };
     } catch {
       return { id: 'usr_demo_1', email: 'user@wertbot.io', fullName: 'WertBot User' };
     }
@@ -25,6 +37,7 @@ export function useAuthStore(selector?: (state: any) => any) {
     setToken(authToken);
     localStorage.setItem('wertbot_user', JSON.stringify(userData));
     localStorage.setItem('wertbot_token', authToken);
+    sessionStorage.setItem('wertbot_access_token', authToken);
   };
 
   const logout = () => {
@@ -32,9 +45,11 @@ export function useAuthStore(selector?: (state: any) => any) {
     setToken(null);
     localStorage.removeItem('wertbot_user');
     localStorage.removeItem('wertbot_token');
+    localStorage.removeItem('wertbot_access_token');
+    sessionStorage.removeItem('wertbot_access_token');
   };
 
-  const state = {
+  const state: AuthState = {
     user,
     token,
     isAuthenticated: !!token,

@@ -1,0 +1,13 @@
+{
+  "//": "Editor + typecheck config. Points shared libs at their source so no build is needed to typecheck.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node", "jest"],
+    "paths": {
+      "@wertbot/money": ["../../libs/money/src/index.ts"],
+      "@wertbot/contracts": ["../../libs/contracts/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

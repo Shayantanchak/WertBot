@@ -27,8 +27,9 @@ export function exportFormulaDrivenFinancialReport(
   csvLines.push('"Row ID","Category","Amount","Currency","Formula Audit / Notes"');
 
   rows.forEach((row, idx) => {
-    const rowNum = idx + 6; // Account for header lines offset
-    csvLines.push(`${idx + 1},"${row.category}",${row.amount},"${row.currency}","${row.notes || 'Recorded Entry'}"`);
+    csvLines.push(
+      `${idx + 1},"${row.category}",${row.amount},"${row.currency}","${row.notes || 'Recorded Entry'}"`,
+    );
   });
 
   const startRow = 6;

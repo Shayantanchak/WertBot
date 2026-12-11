@@ -1,113 +1,85 @@
 # =============================================================================
-# WertBot — Monorepo .gitignore (Phase 1 Ready)
-# Personal Finance Management, AI Advisory, Card Intelligence Matrix & Trading
+# WertBot — monorepo .gitignore
 # =============================================================================
 
-# ── Environment Variables & Secrets ──────────────────────────────────────────
+# ── Environment variables & secrets ──────────────────────────────────────────
+# Every .env* file is ignored except the committed *.example templates.
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 .env.*
 !.env.example
 service-account.json
 credentials.json
+secrets/
+keys/
 *.pem
 *.key
 *.cert
 *.pfx
 *.p12
 *.p8
+*.secret
+*.credentials
 
-# ── Node.js Dependencies & Monorepo Workspaces ───────────────────────────────
+# ── Dependencies ─────────────────────────────────────────────────────────────
 node_modules/
-**/node_modules/
+.npm/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-.npm/
-.yarn/
-.pnpm-debug.log
 
-# ── Build & Compilation Outputs ──────────────────────────────────────────────
+# ── Build output ─────────────────────────────────────────────────────────────
 dist/
-**/dist/
 build/
-**/build/
 out/
-**/out/
-.next/
-.nuxt/
 *.tsbuildinfo
-**/tsconfig.tsbuildinfo
 
-# ── Logs & Debugging ──────────────────────────────────────────────────────────
+# ── Logs ─────────────────────────────────────────────────────────────────────
 logs/
-**/logs/
 *.log
-*.syslog
 
-# ── Operating System Junk ─────────────────────────────────────────────────────
+# ── Test & coverage ──────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+junit.xml
+playwright-report/
+test-results/
+
+# ── OS junk ──────────────────────────────────────────────────────────────────
 .DS_Store
-.DS_Store?
 ._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 
-# ── IDEs & Code Editors ───────────────────────────────────────────────────────
+# ── Editors ──────────────────────────────────────────────────────────────────
 .vscode/*
 !.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
 !.vscode/extensions.json
+!.vscode/launch.json
 .idea/
 .qodo/
 *.swp
 *.swo
 *~
-*.sublime-project
-*.sublime-workspace
 
-# ── Docker & Local Database Data Storage ──────────────────────────────────────
-.docker/
-dump.rdb
-kafka-logs/
+# ── Local Docker data ────────────────────────────────────────────────────────
 pgdata/
 redisdata/
+dump.rdb
 infra/docker/data/
 
-# ── Mobile App (Flutter / React Native - Phase 2+ Mobile Builds) ──────────────
-.dart_tool/
-**/apps/mobile/.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
+# ── Mobile (post-launch) ─────────────────────────────────────────────────────
 apps/mobile/build/
-apps/mobile/android/app/build/
+apps/mobile/.dart_tool/
 apps/mobile/android/.gradle/
 apps/mobile/ios/Pods/
-apps/mobile/ios/.symlinks/
-apps/mobile/ios/Flutter/Flutter.framework/
-apps/mobile/ios/Flutter/Flutter.podspec
-apps/mobile/ios/DerivedData/
 
-# ── Test & Coverage Reports ───────────────────────────────────────────────────
-coverage/
-**/coverage/
-.nyc_output/
-junit.xml
-
-# ── Temporary & Cache Directories ─────────────────────────────────────────────
+# ── Caches ───────────────────────────────────────────────────────────────────
 tmp/
 temp/
 *.tmp
 *.bak
 .cache/
 .eslintcache
+.vercel/

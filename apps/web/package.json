@@ -1,36 +1,44 @@
 {
   "name": "@wertbot/web",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/react-query": "^5.56.2",
-    "axios": "^1.7.7",
+    "@wertbot/contracts": "*",
+    "@wertbot/money": "*",
+    "axios": "^1.12.0",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.5.4",
     "lucide-react": "^0.441.0",
+    "papaparse": "^5.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.4.1",
     "react-router-dom": "^6.26.1",
     "recharts": "^2.13.0",
-    "socket.io-client": "^4.7.5",
+    "socket.io-client": "^4.8.1",
+    "zod": "^4.1.0",
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/papaparse": "^5.3.16",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "eslint": "^9.9.1",
-    "typescript": "^5.5.4",
-    "vite": "^5.4.3"
+    "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^3.2.0"
   }
 }

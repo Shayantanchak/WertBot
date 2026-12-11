@@ -1,0 +1,15 @@
+{
+  "name": "@wertbot/money",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Integer minor-unit money math. Framework-free; safe to use in api, signals and web.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

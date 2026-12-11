@@ -1,0 +1,11 @@
+{
+  "//": "Build config. Shared libs resolve from node_modules (their built dist), so run `npm run build:libs` first.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    "paths": {}
+  },
+  "exclude": ["node_modules", "dist", "src/**/*.spec.ts"]
+}
