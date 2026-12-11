@@ -1,5 +1,6 @@
 /* Tailwind v4: no tailwind.config.js needed. Import this file once in src/main.tsx. */
 @import 'tailwindcss';
+@import './glass.css';
 
 /* Dark mode is class-based so the ThemeToggle can override the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));

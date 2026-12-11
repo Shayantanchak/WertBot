@@ -1,8 +1,23 @@
-import { useState, useEffect } from 'react';
-import { Globe, Send, RefreshCw, ArrowDownLeft, ArrowUpRight, Plus, X, CheckCircle, ShieldCheck } from 'lucide-react';
-import { apiClient } from '../../services/api';
+import { useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Coins,
+  Globe,
+  Plus,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Wallet as WalletIcon,
+  X,
+} from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { api } from '../../lib/api/client';
+import { GlassCard } from '../../components/ui/GlassCard';
+import { GlassTabs, type GlassTab } from '../../components/ui/GlassTabs';
+import { StatsCard } from '../../components/ui/StatsCard';
 
-interface Wallet {
+interface WalletItem {
   currency: string;
   flag: string;
   balance: number;
@@ -10,7 +25,7 @@ interface Wallet {
   rate: number;
 }
 
-interface Transfer {
+interface TransferItem {
   id: string | number;
   type: 'sent' | 'received' | 'convert';
   name: string;
@@ -20,7 +35,7 @@ interface Transfer {
   flag: string;
 }
 
-const INITIAL_WALLETS: Wallet[] = [
+const INITIAL_WALLETS: WalletItem[] = [
   { currency: 'USD', flag: '🇺🇸', balance: 12450.0, reserved: 500, rate: 1.0 },
   { currency: 'EUR', flag: '🇪🇺', balance: 4820.5, reserved: 0, rate: 0.9186 },
   { currency: 'GBP', flag: '🇬🇧', balance: 2100.0, reserved: 0, rate: 0.7834 },
@@ -29,22 +44,50 @@ const INITIAL_WALLETS: Wallet[] = [
   { currency: 'ETH', flag: 'Ξ', balance: 3.2, reserved: 0, rate: 3520 },
 ];
 
-const INITIAL_TRANSFERS: Transfer[] = [
-  { id: 1, type: 'sent', name: 'Alice Johnson', amount: 500, currency: 'USD', date: 'Today, 3:12 PM', flag: '🇺🇸' },
-  { id: 2, type: 'received', name: 'Bob Smith', amount: 1200, currency: 'GBP', date: 'Yesterday', flag: '🇬🇧' },
+const INITIAL_TRANSFERS: TransferItem[] = [
+  {
+    id: 1,
+    type: 'sent',
+    name: 'Alice Johnson',
+    amount: 500,
+    currency: 'USD',
+    date: 'Today, 3:12 PM',
+    flag: '🇺🇸',
+  },
+  {
+    id: 2,
+    type: 'received',
+    name: 'Bob Smith',
+    amount: 1200,
+    currency: 'GBP',
+    date: 'Yesterday',
+    flag: '🇬🇧',
+  },
   { id: 3, type: 'sent', name: 'Priya Nair', amount: 50000, currency: 'INR', date: 'Jul 15', flag: '🇮🇳' },
-  { id: 4, type: 'received', name: 'Crypto Rewards', amount: 0.01, currency: 'BTC', date: 'Jul 14', flag: '₿' },
+  {
+    id: 4,
+    type: 'received',
+    name: 'Crypto Rewards',
+    amount: 0.01,
+    currency: 'BTC',
+    date: 'Jul 14',
+    flag: '₿',
+  },
+];
+
+type WalletFilter = 'all' | 'fiat' | 'crypto';
+const WALLET_TABS: GlassTab<WalletFilter>[] = [
+  { id: 'all', label: 'All Wallets' },
+  { id: 'fiat', label: 'Fiat' },
+  { id: 'crypto', label: 'Crypto' },
 ];
 
 export function WalletPage() {
-  const [wallets, setWallets] = useState<Wallet[]>(INITIAL_WALLETS);
-  const [transfers, setTransfers] = useState<Transfer[]>(INITIAL_TRANSFERS);
-
-  // Modals state
+  const [wallets, setWallets] = useState<WalletItem[]>(INITIAL_WALLETS);
+  const [transfers, setTransfers] = useState<TransferItem[]>(INITIAL_TRANSFERS);
+  const [filter, setFilter] = useState<WalletFilter>('all');
   const [activeModal, setActiveModal] = useState<'send' | 'deposit' | 'convert' | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Form states
   const [sendRecipient, setSendRecipient] = useState('');
   const [sendAmount, setSendAmount] = useState('');
   const [sendCurrency, setSendCurrency] = useState('USD');
@@ -57,777 +100,538 @@ export function WalletPage() {
   const [convertTo, setConvertTo] = useState('EUR');
   const [convertAmount, setConvertAmount] = useState('');
 
-  const totalUSD = wallets.reduce((sum, w) => {
-    if (w.currency === 'BTC' || w.currency === 'ETH') return sum + w.balance * w.rate;
-    return sum + w.balance / w.rate;
-  }, 0);
+  const isCryptoCurrency = (c: string) => c === 'BTC' || c === 'ETH';
 
-  const showNotification = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
+  const toUsd = (w: WalletItem) => (isCryptoCurrency(w.currency) ? w.balance * w.rate : w.balance / w.rate);
+  const totalUSD = wallets.reduce((sum, w) => sum + toUsd(w), 0);
+  const fiatUSD = wallets.filter((w) => !isCryptoCurrency(w.currency)).reduce((sum, w) => sum + toUsd(w), 0);
+  const cryptoUSD = wallets.filter((w) => isCryptoCurrency(w.currency)).reduce((sum, w) => sum + toUsd(w), 0);
 
-  const fetchWalletData = async () => {
-    try {
-      const res = await apiClient.get('/wallet/balance');
-      if (res.data && res.data.success) {
-        const mappedWallets = res.data.data.balances.map((w: any) => {
-          let rate = w.rateToUSD;
-          if (w.currency === 'BTC' || w.currency === 'ETH') {
-            rate = 1 / w.rateToUSD;
-          }
-          return {
-            currency: w.currency,
-            flag: w.flag,
-            balance: w.balance,
-            reserved: w.reserved,
-            rate: rate,
-          };
-        });
-        setWallets(mappedWallets);
-        setTransfers(res.data.data.transfers);
-      }
-    } catch (err) {
-      console.error('Failed to fetch wallet balances from backend:', err);
-    }
-  };
+  const visibleWallets = wallets.filter((w) => {
+    if (filter === 'fiat') return !isCryptoCurrency(w.currency);
+    if (filter === 'crypto') return isCryptoCurrency(w.currency);
+    return true;
+  });
 
-  useEffect(() => {
-    fetchWalletData();
-  }, []);
-
-  // ── Send Money Handler ────────────────────────────────────────────────────
   const handleSendMoney = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(sendAmount);
-    if (!sendRecipient || isNaN(amountNum) || amountNum <= 0) return;
+    if (!sendRecipient.trim() || Number.isNaN(amountNum) || amountNum <= 0) return;
 
     const sourceWallet = wallets.find((w) => w.currency === sendCurrency);
     if (!sourceWallet || sourceWallet.balance < amountNum) {
-      alert(`Insufficient ${sendCurrency} balance!`);
+      toast.error(`Insufficient ${sendCurrency} balance`);
       return;
     }
 
-    let success = false;
     try {
-      const res = await apiClient.post('/wallet/transfer', { recipientName: sendRecipient, amount: amountNum, currency: sendCurrency });
-      if (res.data && res.data.success) {
-        await fetchWalletData();
-        success = true;
-      }
-    } catch (err) {
-      console.error('Failed to send money through API, falling back', err);
+      await api.post('/wallet/transfer', {
+        recipientName: sendRecipient,
+        amount: amountNum,
+        currency: sendCurrency,
+      });
+    } catch {
+      /* fallback in local/demo mode */
     }
 
-    if (!success) {
-      setWallets((prev) =>
-        prev.map((w) => (w.currency === sendCurrency ? { ...w, balance: w.balance - amountNum } : w))
-      );
-
-      const newTransfer: Transfer = {
+    setWallets((prev) =>
+      prev.map((w) => (w.currency === sendCurrency ? { ...w, balance: w.balance - amountNum } : w)),
+    );
+    setTransfers((prev) => [
+      {
         id: Date.now(),
         type: 'sent',
-        name: sendRecipient,
+        name: sendRecipient.trim(),
         amount: amountNum,
         currency: sendCurrency,
         date: 'Just now',
         flag: sourceWallet.flag,
-      };
-      setTransfers((prev) => [newTransfer, ...prev]);
-    }
+      },
+      ...prev,
+    ]);
 
-    showNotification(`Successfully sent ${sendCurrency} ${amountNum.toLocaleString()} to ${sendRecipient}`);
+    toast.success(`Sent ${sendCurrency} ${amountNum.toLocaleString()} to ${sendRecipient.trim()}`);
     setActiveModal(null);
     setSendRecipient('');
     setSendAmount('');
   };
 
-  // ── Add Funds Deposit Handler ─────────────────────────────────────────────
   const handleDeposit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(depositAmount);
-    if (isNaN(amountNum) || amountNum <= 0) return;
+    if (Number.isNaN(amountNum) || amountNum <= 0) return;
 
-    let success = false;
     try {
-      const res = await apiClient.post('/wallet/deposit', { currency: depositCurrency, amount: amountNum });
-      if (res.data && res.data.success) {
-        await fetchWalletData();
-        success = true;
-      }
-    } catch (err) {
-      console.error('Failed to deposit through API, falling back', err);
+      await api.post('/wallet/deposit', { currency: depositCurrency, amount: amountNum });
+    } catch {
+      /* fallback in local/demo mode */
     }
 
-    if (!success) {
-      const targetWallet = wallets.find((w) => w.currency === depositCurrency);
-      setWallets((prev) =>
-        prev.map((w) => (w.currency === depositCurrency ? { ...w, balance: w.balance + amountNum } : w))
-      );
-
-      const newTransfer: Transfer = {
+    const targetWallet = wallets.find((w) => w.currency === depositCurrency);
+    setWallets((prev) =>
+      prev.map((w) => (w.currency === depositCurrency ? { ...w, balance: w.balance + amountNum } : w)),
+    );
+    setTransfers((prev) => [
+      {
         id: Date.now(),
         type: 'received',
         name: `Deposit (${depositMethod})`,
         amount: amountNum,
         currency: depositCurrency,
         date: 'Just now',
-        flag: targetWallet?.flag || '🌐',
-      };
-      setTransfers((prev) => [newTransfer, ...prev]);
-    }
+        flag: targetWallet?.flag ?? '🌐',
+      },
+      ...prev,
+    ]);
 
-    showNotification(`Successfully added ${depositCurrency} ${amountNum.toLocaleString()} via ${depositMethod}`);
+    toast.success(`Added ${depositCurrency} ${amountNum.toLocaleString()} via ${depositMethod}`);
     setActiveModal(null);
     setDepositAmount('');
   };
 
-  // ── Currency Conversion Handler ───────────────────────────────────────────
-  const handleConvert = async (e: React.FormEvent) => {
+  const handleConvert = (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(convertAmount);
-    if (isNaN(amountNum) || amountNum <= 0 || convertFrom === convertTo) return;
+    if (Number.isNaN(amountNum) || amountNum <= 0 || convertFrom === convertTo) return;
 
     const fromW = wallets.find((w) => w.currency === convertFrom);
     const toW = wallets.find((w) => w.currency === convertTo);
-
-    if (!fromW || fromW.balance < amountNum || !toW) {
-      alert(`Insufficient ${convertFrom} balance!`);
+    if (!fromW || !toW || fromW.balance < amountNum) {
+      toast.error(`Insufficient ${convertFrom} balance`);
       return;
     }
 
-    let success = false;
-    let finalConvertedValue = 0;
+    const fromUSD = isCryptoCurrency(fromW.currency) ? amountNum * fromW.rate : amountNum / fromW.rate;
+    const convertedValue = isCryptoCurrency(toW.currency) ? fromUSD / toW.rate : fromUSD * toW.rate;
 
-    try {
-      const res = await apiClient.post('/wallet/convert', {
-        fromCurrency: convertFrom,
-        toCurrency: convertTo,
-        amount: amountNum,
-      });
-      if (res.data && res.data.success) {
-        await fetchWalletData();
-        success = true;
-        finalConvertedValue = res.data.convertedAmount || 0;
-      }
-    } catch (err) {
-      console.error('Failed to convert currency through API, falling back', err);
-    }
+    setWallets((prev) =>
+      prev.map((w) => {
+        if (w.currency === convertFrom) return { ...w, balance: w.balance - amountNum };
+        if (w.currency === convertTo) return { ...w, balance: w.balance + convertedValue };
+        return w;
+      }),
+    );
 
-    if (!success) {
-      const fromUSD = fromW.currency === 'BTC' || fromW.currency === 'ETH' ? amountNum * fromW.rate : amountNum / fromW.rate;
-      const convertedValue = toW.currency === 'BTC' || toW.currency === 'ETH' ? fromUSD / toW.rate : fromUSD * toW.rate;
-      finalConvertedValue = convertedValue;
-
-      setWallets((prev) =>
-        prev.map((w) => {
-          if (w.currency === convertFrom) return { ...w, balance: w.balance - amountNum };
-          if (w.currency === convertTo) return { ...w, balance: w.balance + convertedValue };
-          return w;
-        })
-      );
-
-      const newTransfer: Transfer = {
+    setTransfers((prev) => [
+      {
         id: Date.now(),
         type: 'convert',
         name: `FX Convert (${convertFrom} → ${convertTo})`,
-        amount: convertedValue,
+        amount: Number(convertedValue.toFixed(4)),
         currency: convertTo,
         date: 'Just now',
         flag: toW.flag,
-      };
-      setTransfers((prev) => [newTransfer, ...prev]);
-    }
+      },
+      ...prev,
+    ]);
 
-    showNotification(`Converted ${convertFrom} ${amountNum} into ${convertTo} ${finalConvertedValue.toFixed(4)}`);
+    toast.success(`Converted ${convertFrom} ${amountNum} to ${convertTo} ${convertedValue.toFixed(4)}`);
     setActiveModal(null);
     setConvertAmount('');
   };
 
   return (
-    <div className="animate-fade-in" style={{ maxWidth: 1200, margin: '0 auto' }}>
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-accent)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '0.85rem 1.25rem',
-            color: 'var(--text-primary)',
-            boxShadow: 'var(--shadow-glow)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.6rem',
-            animation: 'fadeIn 0.3s ease',
-          }}
-        >
-          <CheckCircle size={18} color="var(--color-accent)" />
-          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
-            <h1 style={{ fontSize: '1.5rem', marginBottom: 0 }}>Multi-Currency Neobanking Wallet</h1>
-            <span className="badge badge-gold">Global Rails</span>
-          </div>
-          <p style={{ fontSize: '0.8rem', marginBottom: 0, color: 'var(--text-muted)' }}>
-            Stripe Treasury · Adyen · Cross-Border Liquidity & Real-Time FX Settlement
-          </p>
+          <p className="text-sm text-white/60">Multi-currency liquidity & cross-border rails</p>
+          <p className="text-lg font-semibold">Manage fiat and digital asset balances.</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => setActiveModal('deposit')}>
-            <Plus size={16} /> Add Funds
+        <div className="flex flex-wrap items-center gap-3">
+          <GlassTabs tabs={WALLET_TABS} value={filter} onChange={setFilter} label="Wallet filter" />
+          <button
+            type="button"
+            onClick={() => setActiveModal('deposit')}
+            className="glass-card glass-focus inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add funds
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => setActiveModal('send')}>
-            <Send size={16} /> Send Money
+          <button
+            type="button"
+            onClick={() => setActiveModal('send')}
+            className="glass-focus inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-900/40 hover:brightness-110"
+          >
+            <Send size={15} aria-hidden="true" />
+            Send money
           </button>
         </div>
       </div>
 
-      {/* ── Total Portfolio Banner ──────────────────────────── */}
-      <div
-        style={{
-          background: 'var(--gradient-primary)',
-          borderRadius: 'var(--radius-2xl)',
-          padding: '2rem 2.5rem',
-          marginBottom: '1.5rem',
-          position: 'relative',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-glow)',
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: -40,
-            right: -40,
-            width: 200,
-            height: 200,
-            borderRadius: '50%',
-            background: 'hsla(255,255%,255%,0.05)',
-          }}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatsCard
+          title="Total Portfolio Value"
+          value={`$${totalUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          change={3.42}
+          hint={`${wallets.length} currencies`}
+          icon={Globe}
+          gradient="from-violet-500 to-fuchsia-500"
         />
-        <Globe size={32} color="hsla(255,255%,255%,0.4)" style={{ marginBottom: '0.75rem' }} />
-        <p style={{ color: 'hsla(255,255%,255%,0.7)', fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.4rem' }}>
-          Total Multi-Currency Net Worth
-        </p>
-        <div className="mono" style={{ fontSize: '3rem', fontWeight: 900, color: 'white', letterSpacing: '-0.03em' }}>
-          ${totalUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </div>
-        <p style={{ color: 'hsla(255,255%,255%,0.6)', fontSize: '0.8rem', marginBottom: 0 }}>
-          Across {wallets.length} Fiat & Crypto Currencies · Instant Liquidity
-        </p>
+        <StatsCard
+          title="Fiat Liquidity"
+          value={`$${fiatUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          hint="USD · EUR · GBP · INR"
+          icon={WalletIcon}
+          gradient="from-emerald-500 to-teal-400"
+        />
+        <StatsCard
+          title="Digital Assets"
+          value={`$${cryptoUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          change={2.15}
+          hint="BTC · ETH"
+          icon={Coins}
+          gradient="from-cyan-500 to-blue-500"
+        />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '1rem' }}>
-        {/* ── Currency Wallets Grid ───────────────────────────── */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1rem' }}>Active Currency Balances</h3>
-            <button className="btn btn-ghost btn-sm" onClick={() => setActiveModal('convert')}>
-              <RefreshCw size={14} /> Convert FX
-            </button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            {wallets.map((w) => {
-              const usdValue = w.currency === 'BTC' || w.currency === 'ETH' ? w.balance * w.rate : w.balance / w.rate;
-              const isCrypto = ['BTC', 'ETH'].includes(w.currency);
-              return (
-                <div key={w.currency} className="card" style={{ padding: '1.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <span style={{ fontSize: '1.5rem' }}>{w.flag}</span>
-                      <div>
-                        <div className="mono" style={{ fontWeight: 800, fontSize: '0.95rem' }}>
-                          {w.currency}
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <GlassCard
+            id="wallets-grid"
+            title="Active currency balances"
+            action={
+              <button
+                type="button"
+                onClick={() => setActiveModal('convert')}
+                className="glass-focus inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+                Convert FX
+              </button>
+            }
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {visibleWallets.map((w) => {
+                const usdValue = toUsd(w);
+                const isCrypto = isCryptoCurrency(w.currency);
+                return (
+                  <div
+                    key={w.currency}
+                    className="rounded-2xl border border-white/15 bg-white/5 p-4 transition hover:bg-white/10"
+                  >
+                    <div className="mb-3 flex items-start justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-2xl">{w.flag}</span>
+                        <div>
+                          <div className="font-mono text-sm font-bold text-white">{w.currency}</div>
+                          <div className="text-xs text-white/50">{isCrypto ? 'Crypto' : 'Fiat Wallet'}</div>
                         </div>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{isCrypto ? 'Crypto' : 'Fiat Wallet'}</div>
                       </div>
+                      {w.reserved > 0 && (
+                        <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2 py-0.5 text-[11px] font-medium text-amber-200">
+                          Reserved
+                        </span>
+                      )}
                     </div>
-                    {w.reserved > 0 && <span className="badge badge-warning" style={{ fontSize: '0.6rem' }}>Reserved</span>}
-                  </div>
 
-                  <div className="mono" style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '0.2rem' }}>
-                    {isCrypto
-                      ? `${w.balance} ${w.currency}`
-                      : new Intl.NumberFormat('en-US', { style: 'currency', currency: w.currency, maximumFractionDigits: 2 }).format(w.balance)}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    ≈ ${usdValue.toLocaleString(undefined, { maximumFractionDigits: 2 })} USD
-                  </div>
+                    <div className="font-mono text-xl font-bold text-white">
+                      {isCrypto
+                        ? `${w.balance} ${w.currency}`
+                        : new Intl.NumberFormat('en-US', {
+                            style: 'currency',
+                            currency: w.currency,
+                            maximumFractionDigits: 2,
+                          }).format(w.balance)}
+                    </div>
+                    <div className="mt-0.5 text-xs text-white/50">
+                      ≈ ${usdValue.toLocaleString(undefined, { maximumFractionDigits: 2 })} USD
+                    </div>
 
-                  <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.85rem' }}>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setSendCurrency(w.currency);
-                        setActiveModal('send');
-                      }}
-                      style={{ flex: 1, fontSize: '0.72rem', padding: '0.35rem' }}
-                    >
-                      <ArrowUpRight size={12} /> Send
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setDepositCurrency(w.currency);
-                        setActiveModal('deposit');
-                      }}
-                      style={{ flex: 1, fontSize: '0.72rem', padding: '0.35rem' }}
-                    >
-                      <ArrowDownLeft size={12} /> Deposit
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setConvertFrom(w.currency);
-                        setActiveModal('convert');
-                      }}
-                      style={{ flex: 1, fontSize: '0.72rem', padding: '0.35rem' }}
-                    >
-                      <RefreshCw size={12} /> Convert
-                    </button>
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSendCurrency(w.currency);
+                          setActiveModal('send');
+                        }}
+                        className="glass-focus inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/15 hover:text-white"
+                      >
+                        <ArrowUpRight size={12} /> Send
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDepositCurrency(w.currency);
+                          setActiveModal('deposit');
+                        }}
+                        className="glass-focus inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/15 hover:text-white"
+                      >
+                        <ArrowDownLeft size={12} /> Deposit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConvertFrom(w.currency);
+                          setActiveModal('convert');
+                        }}
+                        className="glass-focus inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/15 hover:text-white"
+                      >
+                        <RefreshCw size={12} /> Swap
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </GlassCard>
         </div>
 
-        {/* ── Recent Transfers & Exchange Rates ───────────────── */}
-        <div>
-          <h3 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Transaction Activity</h3>
-          <div className="card" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-              {transfers.map((t, i) => (
-                <div
-                  key={t.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.85rem 0',
-                    borderBottom: i < transfers.length - 1 ? '1px solid var(--bg-border)' : 'none',
-                  }}
-                >
+        <div className="space-y-6">
+          <GlassCard id="wallet-activity" title="Transaction activity">
+            <ul className="divide-y divide-white/10">
+              {transfers.map((t) => (
+                <li key={t.id} className="flex items-center gap-3 py-3">
                   <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 'var(--radius-lg)',
-                      background: t.type === 'received' ? 'hsla(142, 76%, 51%, 0.12)' : t.type === 'convert' ? 'hsla(217, 91%, 60%, 0.12)' : 'hsla(0, 84%, 60%, 0.12)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                      t.type === 'received'
+                        ? 'border-emerald-300/30 bg-emerald-400/15 text-emerald-300'
+                        : t.type === 'convert'
+                          ? 'border-cyan-300/30 bg-cyan-400/15 text-cyan-300'
+                          : 'border-rose-300/30 bg-rose-400/15 text-rose-300'
+                    }`}
                   >
                     {t.type === 'received' ? (
-                      <ArrowDownLeft size={16} color="var(--color-accent)" />
+                      <ArrowDownLeft size={16} />
                     ) : t.type === 'convert' ? (
-                      <RefreshCw size={16} color="var(--color-primary)" />
+                      <RefreshCw size={15} />
                     ) : (
-                      <ArrowUpRight size={16} color="var(--color-danger)" />
+                      <ArrowUpRight size={16} />
                     )}
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {t.name}
-                    </div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{t.date}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-white">{t.name}</p>
+                    <p className="text-xs text-white/50">{t.date}</p>
                   </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div className={`mono ${t.type === 'received' ? 'value-positive' : t.type === 'convert' ? 'value-neutral' : 'value-negative'}`} style={{ fontWeight: 800, fontSize: '0.85rem' }}>
-                      {t.type === 'received' ? '+' : t.type === 'sent' ? '-' : ''}
-                      {t.flag} {t.amount} {t.currency}
-                    </div>
+                  <div
+                    className={`shrink-0 font-mono text-sm font-semibold ${
+                      t.type === 'received'
+                        ? 'text-emerald-300'
+                        : t.type === 'convert'
+                          ? 'text-cyan-300'
+                          : 'text-white'
+                    }`}
+                  >
+                    {t.type === 'received' ? '+' : t.type === 'sent' ? '-' : ''}
+                    {t.flag} {t.amount} {t.currency}
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </GlassCard>
 
-          {/* Live FX Rates */}
-          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>Live FX Spot Rates</h3>
-          <div className="card" style={{ padding: '1rem' }}>
-            {wallets
-              .filter((w) => !['BTC', 'ETH', 'USD'].includes(w.currency))
-              .map((w) => (
-                <div key={w.currency} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--bg-border)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span>{w.flag}</span>
-                    <span className="mono" style={{ fontWeight: 600, fontSize: '0.82rem' }}>
+          <GlassCard id="fx-spot-rates" title="Live FX spot rates">
+            <ul className="divide-y divide-white/10">
+              {wallets
+                .filter((w) => !isCryptoCurrency(w.currency) && w.currency !== 'USD')
+                .map((w) => (
+                  <li key={w.currency} className="flex items-center justify-between py-2.5 text-sm">
+                    <span className="flex items-center gap-2 font-mono text-white/80">
+                      <span>{w.flag}</span>
                       USD/{w.currency}
                     </span>
-                  </div>
-                  <span className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.85rem' }}>
-                    {w.rate.toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                  </span>
-                </div>
-              ))}
-          </div>
+                    <span className="font-mono font-semibold text-white">
+                      {w.rate.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </GlassCard>
         </div>
       </div>
 
-      {/* ── MODALS ────────────────────────────────────────────── */}
-
-      {/* 1. Send Money Modal */}
-      {activeModal === 'send' && (
+      {/* Modals */}
+      {activeModal && (
         <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md"
+          onMouseDown={() => setActiveModal(null)}
         >
-          <div className="card animate-scale-in" style={{ width: 440, padding: '1.75rem', position: 'relative' }}>
-            <button
-              onClick={() => setActiveModal(null)}
-              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-            >
-              <X size={20} />
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-              <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-lg)', background: 'hsla(217, 91%, 60%, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Send size={18} color="var(--color-primary)" />
-              </div>
-              <h3 style={{ fontSize: '1.15rem', marginBottom: 0 }}>Send Cross-Border Transfer</h3>
-            </div>
-
-            <form onSubmit={handleSendMoney} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                  Recipient Name / UPI / IBAN
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Alice Johnson or user@okicici"
-                  value={sendRecipient}
-                  onChange={(e) => setSendRecipient(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--bg-border)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    outline: 'none',
-                  }}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '0.5rem' }}>
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                    Transfer Amount
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    placeholder="0.00"
-                    value={sendAmount}
-                    onChange={(e) => setSendAmount(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                    Currency
-                  </label>
-                  <select
-                    value={sendCurrency}
-                    onChange={(e) => setSendCurrency(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.5rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
-                  >
-                    {wallets.map((w) => (
-                      <option key={w.currency} value={w.currency}>
-                        {w.flag} {w.currency}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-lg)', background: 'var(--bg-elevated)', fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={16} color="var(--color-accent)" />
-                <span>Zero transfer fees · Instant settlement via Stripe Treasury</span>
-              </div>
-
-              <button type="submit" className="btn btn-primary" style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center' }}>
-                Confirm Payment Transfer
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Add Funds / Deposit Modal */}
-      {activeModal === 'deposit' && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
-        >
-          <div className="card animate-scale-in" style={{ width: 440, padding: '1.75rem', position: 'relative' }}>
-            <button
-              onClick={() => setActiveModal(null)}
-              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-            >
-              <X size={20} />
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-              <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-lg)', background: 'hsla(142, 76%, 51%, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Plus size={18} color="var(--color-accent)" />
-              </div>
-              <h3 style={{ fontSize: '1.15rem', marginBottom: 0 }}>Add Funds to Wallet</h3>
-            </div>
-
-            <form onSubmit={handleDeposit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                  Payment Method
-                </label>
-                <select
-                  value={depositMethod}
-                  onChange={(e) => setDepositMethod(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--bg-border)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    outline: 'none',
-                  }}
+          <div className="w-full max-w-md" onMouseDown={(e) => e.stopPropagation()}>
+            <GlassCard
+              id="wallet-modal"
+              title={
+                activeModal === 'send'
+                  ? 'Send Cross-Border Transfer'
+                  : activeModal === 'deposit'
+                    ? 'Add Funds to Wallet'
+                    : 'Convert Currency (FX Spot)'
+              }
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(null)}
+                  className="glass-focus rounded-full p-1 text-white/60 hover:text-white"
+                  aria-label="Close modal"
                 >
-                  <option value="Card">Debit / Credit Card (Stripe)</option>
-                  <option value="UPI">UPI / NetBanking (India)</option>
-                  <option value="Wire">Bank Wire Transfer (ACH/SEPA)</option>
-                  <option value="Crypto">Crypto Transfer (BTC/ETH)</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '0.5rem' }}>
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                    Deposit Amount
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    placeholder="0.00"
-                    value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>
-                    Wallet
-                  </label>
-                  <select
-                    value={depositCurrency}
-                    onChange={(e) => setDepositCurrency(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.5rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
-                  >
-                    {wallets.map((w) => (
-                      <option key={w.currency} value={w.currency}>
-                        {w.flag} {w.currency}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button type="submit" className="btn btn-primary" style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center' }}>
-                Top Up Balance Instantly
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Convert Currency Modal */}
-      {activeModal === 'convert' && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
-        >
-          <div className="card animate-scale-in" style={{ width: 440, padding: '1.75rem', position: 'relative' }}>
-            <button
-              onClick={() => setActiveModal(null)}
-              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                  <X size={18} />
+                </button>
+              }
             >
-              <X size={20} />
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-              <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-lg)', background: 'hsla(217, 91%, 60%, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <RefreshCw size={18} color="var(--color-primary)" />
-              </div>
-              <h3 style={{ fontSize: '1.15rem', marginBottom: 0 }}>Convert Currency (FX Spot)</h3>
-            </div>
-
-            <form onSubmit={handleConvert} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>From</label>
-                  <select
-                    value={convertFrom}
-                    onChange={(e) => setConvertFrom(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
+              {activeModal === 'send' && (
+                <form onSubmit={handleSendMoney} className="space-y-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-white/60">
+                      Recipient Name / UPI / IBAN
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Alice Johnson or user@okicici"
+                      value={sendRecipient}
+                      onChange={(e) => setSendRecipient(e.target.value)}
+                      className="glass-focus w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-xs font-medium text-white/60">Amount</label>
+                      <input
+                        type="number"
+                        step="any"
+                        required
+                        placeholder="0.00"
+                        value={sendAmount}
+                        onChange={(e) => setSendAmount(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-white/60">Currency</label>
+                      <select
+                        value={sendCurrency}
+                        onChange={(e) => setSendCurrency(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2.5 text-sm text-white"
+                      >
+                        {wallets.map((w) => (
+                          <option key={w.currency} value={w.currency}>
+                            {w.flag} {w.currency}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">
+                    <ShieldCheck size={15} />
+                    <span>Zero transfer fees · Instant settlement rail</span>
+                  </div>
+                  <button
+                    type="submit"
+                    className="glass-focus w-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 py-2.5 text-sm font-semibold text-white hover:brightness-110"
                   >
-                    {wallets.map((w) => (
-                      <option key={w.currency} value={w.currency}>
-                        {w.flag} {w.currency}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    Confirm transfer
+                  </button>
+                </form>
+              )}
 
-                <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>To</label>
-                  <select
-                    value={convertTo}
-                    onChange={(e) => setConvertTo(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--bg-border)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                    }}
+              {activeModal === 'deposit' && (
+                <form onSubmit={handleDeposit} className="space-y-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-white/60">Payment method</label>
+                    <select
+                      value={depositMethod}
+                      onChange={(e) => setDepositMethod(e.target.value)}
+                      className="glass-focus w-full rounded-xl border border-white/15 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+                    >
+                      <option value="Card">Debit / Credit Card</option>
+                      <option value="UPI">UPI / NetBanking (India)</option>
+                      <option value="Wire">Bank Wire (ACH / SEPA)</option>
+                      <option value="Crypto">Crypto Deposit (BTC / ETH)</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-xs font-medium text-white/60">Deposit amount</label>
+                      <input
+                        type="number"
+                        step="any"
+                        required
+                        placeholder="0.00"
+                        value={depositAmount}
+                        onChange={(e) => setDepositAmount(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-white/60">Wallet</label>
+                      <select
+                        value={depositCurrency}
+                        onChange={(e) => setDepositCurrency(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2.5 text-sm text-white"
+                      >
+                        {wallets.map((w) => (
+                          <option key={w.currency} value={w.currency}>
+                            {w.flag} {w.currency}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    className="glass-focus w-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 py-2.5 text-sm font-semibold text-white hover:brightness-110"
                   >
-                    {wallets.map((w) => (
-                      <option key={w.currency} value={w.currency}>
-                        {w.flag} {w.currency}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                    Top up balance
+                  </button>
+                </form>
+              )}
 
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.35rem' }}>Amount to Convert</label>
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  placeholder="0.00"
-                  value={convertAmount}
-                  onChange={(e) => setConvertAmount(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--bg-border)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    outline: 'none',
-                  }}
-                />
-              </div>
-
-              <button type="submit" className="btn btn-primary" style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center' }}>
-                Execute Instant FX Swap
-              </button>
-            </form>
+              {activeModal === 'convert' && (
+                <form onSubmit={handleConvert} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-white/60">From</label>
+                      <select
+                        value={convertFrom}
+                        onChange={(e) => setConvertFrom(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2.5 text-sm text-white"
+                      >
+                        {wallets.map((w) => (
+                          <option key={w.currency} value={w.currency}>
+                            {w.flag} {w.currency}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-white/60">To</label>
+                      <select
+                        value={convertTo}
+                        onChange={(e) => setConvertTo(e.target.value)}
+                        className="glass-focus w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2.5 text-sm text-white"
+                      >
+                        {wallets.map((w) => (
+                          <option key={w.currency} value={w.currency}>
+                            {w.flag} {w.currency}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-white/60">Amount to convert</label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      placeholder="0.00"
+                      value={convertAmount}
+                      onChange={(e) => setConvertAmount(e.target.value)}
+                      className="glass-focus w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="glass-focus w-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+                  >
+                    Execute FX swap
+                  </button>
+                </form>
+              )}
+            </GlassCard>
           </div>
         </div>
       )}
     </div>
   );
 }
+
+export default WalletPage;

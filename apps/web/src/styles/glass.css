@@ -1,0 +1,155 @@
+/* WertBot glass design system.
+   Import once from src/styles/app.css:  @import './glass.css';
+   Dark-first by design: glass needs a dark, colourful backdrop to read well. */
+
+:root {
+  --glass-bg: linear-gradient(135deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05));
+  --glass-bg-strong: linear-gradient(135deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
+  --glass-border: rgb(255 255 255 / 0.18);
+  --glass-shine: rgb(255 255 255 / 0.45);
+  --glass-shadow: 0 8px 32px rgb(2 6 23 / 0.45);
+  --glass-blur: 22px;
+  --wb-accent-a: #8b5cf6;
+  --wb-accent-b: #06b6d4;
+  --wb-accent-c: #ec4899;
+}
+
+body {
+  background-color: #070b1a;
+  color: #fff;
+}
+
+/* ---------- Backdrop: slow-drifting colour orbs ---------- */
+.glass-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 700px at 10% -10%, #1e1b4b 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, #083344 0%, transparent 55%), #070b1a;
+}
+.glass-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+  animation: orb-drift 26s ease-in-out infinite alternate;
+}
+.glass-orb--a {
+  width: 460px;
+  height: 460px;
+  left: -120px;
+  top: 12%;
+  background: var(--wb-accent-a);
+}
+.glass-orb--b {
+  width: 420px;
+  height: 420px;
+  right: -100px;
+  top: 4%;
+  background: var(--wb-accent-b);
+  animation-delay: -8s;
+}
+.glass-orb--c {
+  width: 380px;
+  height: 380px;
+  left: 40%;
+  bottom: -160px;
+  background: var(--wb-accent-c);
+  animation-delay: -15s;
+}
+
+@keyframes orb-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(50px, -40px, 0) scale(1.12);
+  }
+}
+
+/* ---------- Core glass surface ---------- */
+.glass-card {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+}
+/* Specular highlight in the top-left corner */
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px 160px at 0% 0%, rgb(255 255 255 / 0.16), transparent 70%);
+}
+
+/* ---------- Liquid sidebar ---------- */
+.glass-liquid {
+  position: relative;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-shine),
+    inset -10px 0 24px rgb(255 255 255 / 0.05),
+    inset 0 -12px 24px rgb(139 92 246 / 0.12);
+  backdrop-filter: blur(30px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(30px) saturate(190%) brightness(1.05);
+  /* Curved, liquid silhouette: tight on the left, generous bulge on the right */
+  border-radius: 28px 56px 56px 28px / 28px 72px 72px 28px;
+}
+.glass-liquid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(160px 220px at 100% 0%, rgb(255 255 255 / 0.2), transparent 70%),
+    radial-gradient(140px 200px at 0% 100%, rgb(6 182 212 / 0.16), transparent 70%);
+}
+
+/* Active nav indicator: a glowing liquid pill */
+.glass-pill {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.1));
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow:
+    0 6px 20px rgb(139 92 246 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* Floating tab strip */
+.glass-tabs {
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.glass-focus:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.9);
+  outline-offset: 2px;
+}
+
+/* Browsers without backdrop-filter get a solid fallback */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card,
+  .glass-liquid,
+  .glass-tabs {
+    background: rgb(30 27 75 / 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-orb {
+    animation: none;
+  }
+}

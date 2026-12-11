@@ -1,25 +1,31 @@
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Send,
   Bot,
-  User,
-  Sparkles,
-  RefreshCw,
-  Shield,
-  Search,
-  DollarSign,
-  History,
-  Edit2,
-  Trash2,
+  Calculator,
   Check,
-  X,
-  MessageSquare,
-  PlusCircle,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
+  DollarSign,
+  Edit2,
+  History,
+  MessageSquare,
+  PieChart,
+  PlusCircle,
+  Search,
+  Send,
+  Shield,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
-import { apiClient } from '../../services/api';
+import { api } from '../../lib/api/client';
+import { DEMO_CALCULATIONS } from '../../lib/demo/demo-data';
+import { CalculationCard } from '../../components/advisor/CalculationCard';
+import { GlassCard } from '../../components/ui/GlassCard';
+import { GlassTabs, type GlassTab } from '../../components/ui/GlassTabs';
 
 interface Message {
   id: string;
@@ -36,11 +42,13 @@ interface SavedChatSession {
   updatedAt: string;
 }
 
+type CategoryKey = 'budget' | 'investing' | 'research';
+
 interface AiEngineConfig {
   id: string;
   label: string;
-  category: 'budget' | 'investing' | 'research';
-  icon: any;
+  category: CategoryKey;
+  icon: LucideIcon;
   tagline: string;
   welcomeMessage: string;
   sampleMessages: string[];
@@ -48,963 +56,634 @@ interface AiEngineConfig {
 
 const AI_ENGINES: AiEngineConfig[] = [
   {
-    id: 'agent-pfm-advisor',
-    label: 'Daily PFM Advisor',
+    id: 'kuber_ai',
+    label: 'Kuber.AI',
     category: 'budget',
     icon: DollarSign,
-    tagline: 'Minimal Spending & Budget Optimization Coach',
+    tagline: "India's #1 AI Personal Finance Companion",
     welcomeMessage:
-      'Welcome! I am **WertBot PFM Advisor (agent-pfm-advisor)**. I track your daily micro-transactions, detect overspending patterns, compare expenses against global benchmarks, and help you minimize daily burn rate. How can I optimize your budget today?',
+      'Namaste! I am **Kuber.AI**, your 24/7 personal finance companion for UPI spending insights, Section 80C ELSS tax planning, and SIP compounding.',
     sampleMessages: [
-      'Show my dining vs grocery spending breakdown this month',
-      'Where can I reduce non-essential daily burn rates?',
-      'Create a plan to save $500 monthly across multi-currency accounts',
+      'Where should I invest my money for better returns in India?',
+      'How can I save tax under Section 80C?',
+      'Calculate returns for a ₹10,000 monthly SIP for 10 years',
     ],
   },
   {
-    id: 'agent-card-concierge',
-    label: 'Card Concierge',
+    id: 'copilot_money',
+    label: 'Copilot Money',
     category: 'budget',
-    icon: CreditCard,
-    tagline: 'Vendor MCC Matcher, Lounge Access & Perks Optimizer',
+    icon: Calculator,
+    tagline: 'Central Financial Command Center',
     welcomeMessage:
-      'Hello! I am **WertBot Card Concierge (agent-card-concierge)**. I match vendor Merchant Category Codes (MCC) against your credit/debit cards to ensure you swipe the optimal card for max cashback, points, lounge access, and movie perks globally. Tell me your card portfolio or vendor name!',
+      'Welcome to **Copilot Money AI**! Ask me about smart expense categorization, recurring subscriptions, or monthly cash flow surplus.',
     sampleMessages: [
-      'I am spending $50 at Starbucks (MCC 5814). Which of my cards gives max rewards?',
-      'Which credit card globally offers the best international airport lounge access?',
-      'I have Amex Gold, Chase Sapphire Preferred, HDFC Regalia Gold. Recommend card for grocery shopping.',
+      'Where should I allocate my leftover monthly cash flow?',
+      'Show my dining & food spending breakdown this month',
+      'Which recurring subscriptions am I paying for?',
     ],
   },
   {
-    id: 'agent-quant-advisor',
-    label: 'Global Macro Wealth Strategist',
+    id: 'free_financial_plan',
+    label: 'FreeFinancialPlan',
+    category: 'budget',
+    icon: PieChart,
+    tagline: 'Retirement & Debt Reduction Planner',
+    welcomeMessage:
+      'Hello! I am **FreeFinancialPlan AI**. I build multi-year roadmaps for retirement, debt avalanche payoff plans, and emergency runway targets.',
+    sampleMessages: [
+      'Give me the best step-by-step plan to invest for retirement',
+      'Build a debt payoff plan for my credit card balance',
+      'How much do I need to save monthly to retire by age 60?',
+    ],
+  },
+  {
+    id: 'portfolio_pilot',
+    label: 'PortfolioPilot',
     category: 'investing',
     icon: Shield,
-    tagline: 'Investments, FDs, Mutual Funds, SIPs, Forex & Crypto',
+    tagline: 'Institutional Portfolio & Risk Audit AI',
     welcomeMessage:
-      'Greetings! I am **WertBot Quant Advisor (agent-quant-advisor)**. I provide institutional wealth allocation strategies across global equities, fixed deposits (FDs), mutual funds, SIPs, Forex, and Crypto using live macroeconomic news and central bank policy data. Where shall we allocate your capital?',
+      'Greetings! I am **PortfolioPilot AI**. I evaluate asset allocation, risk scores (1–100), Sharpe ratio, and rebalancing actions.',
     sampleMessages: [
-      'What are the best guaranteed return Fixed Deposits and SIP mutual funds right now?',
-      'Give me an optimal asset allocation for Forex & Crypto during current rate cut cycles',
-      'How do central bank rate decisions impact my global stock & bond portfolio?',
+      'Where should I invest my money for better returns with low risk?',
+      'Audit my current portfolio risk score',
+      'Suggest a risk-adjusted rebalancing for a moderate profile',
     ],
   },
   {
-    id: 'agent-market-research',
-    label: 'Market Research Engine',
+    id: 'wealthfront_ai',
+    label: 'Wealthfront AI',
+    category: 'investing',
+    icon: Zap,
+    tagline: 'Automated Investing & Tax-Loss Harvesting',
+    welcomeMessage:
+      'Hello! I am **Wealthfront AI Automated Advisor**, focused on diversified index allocation, rebalancing, and tax-loss harvesting.',
+    sampleMessages: [
+      'Where should I invest my money for better long-term returns?',
+      'How does Tax-Loss Harvesting increase my net returns?',
+      'What is the optimal allocation for an 80/20 growth portfolio?',
+    ],
+  },
+  {
+    id: 'danelfin_ai',
+    label: 'Danelfin AI',
+    category: 'investing',
+    icon: Sparkles,
+    tagline: 'AI-Driven Stock Scoring & Alpha Engine',
+    welcomeMessage:
+      'Welcome! I am **Danelfin AI**. I score stocks (1–10) using fundamental, technical, and sentiment indicators.',
+    sampleMessages: [
+      'Which stocks should I buy right now for maximum returns?',
+      'Give me the Danelfin AI Smart Score for AAPL',
+      'Analyze technical & fundamental sub-scores for NVDA',
+    ],
+  },
+  {
+    id: 'alpha_sense',
+    label: 'AlphaSense',
     category: 'research',
     icon: Search,
-    tagline: 'Institutional SEC Filings, Company Financials & Current Affairs',
+    tagline: 'Enterprise Market Intelligence & Research',
     welcomeMessage:
-      'Hello! I am **WertBot Market Research Engine (agent-market-research)**. I perform deep search across company filings (10-K, 10-Q), earnings call transcripts, macro current affairs, and valuation multiples. What company or sector would you like to analyze?',
+      'Hello! I am **AlphaSense Enterprise AI**. Ask me to synthesize SEC filings, earnings call transcripts, and margin trends.',
     sampleMessages: [
-      'Compare P/E, EV/EBITDA, and FCF yields for MSFT vs GOOGL',
-      'Summarize global central bank interest rate decisions and market sentiment',
-      'What are the revenue growth trends across top tech and renewable energy stocks?',
+      'What market sectors offer the highest growth opportunities?',
+      'Extract key takeaways from latest earnings transcripts',
+      'Summarize gross margin trends across top cloud firms',
+    ],
+  },
+  {
+    id: 'finchat_io',
+    label: 'FinChat.io',
+    category: 'research',
+    icon: Bot,
+    tagline: 'Institutional Company Financials & Multiples',
+    welcomeMessage:
+      'Welcome to **FinChat.io AI**. Ask me for company financial tables, valuation multiples (P/E, EV/EBITDA, P/FCF), and segment breakdowns.',
+    sampleMessages: [
+      'Compare P/E ratios and free cash flow growth for MSFT vs GOOGL',
+      'Where should I invest based on company fundamentals?',
+      "Break down Apple's revenue by product segment",
     ],
   },
 ];
 
-const LOCAL_STORAGE_KEY = 'wertbot_ai_chat_sessions_v3';
+const CATEGORY_TABS: GlassTab<CategoryKey>[] = [
+  { id: 'budget', label: 'Personal Finance' },
+  { id: 'investing', label: 'Portfolio & Alpha' },
+  { id: 'research', label: 'Deep Research' },
+];
 
-/**
- * Dynamic Query-Aware Financial Response Engine
- */
+const LOCAL_STORAGE_KEY = 'wertbot_ai_chat_sessions_v2';
+
 function generateDynamicAiResponse(engineId: string, userQuery: string): string {
   const query = userQuery.trim().toLowerCase();
 
-  if (engineId === 'agent-card-concierge') {
+  if (engineId === 'wealthfront_ai') {
     if (
-      query.includes('starbucks') ||
-      query.includes('mcc 5814') ||
-      query.includes('dining') ||
-      query.includes('coffee')
+      query.includes('invest') ||
+      query.includes('return') ||
+      query.includes('where') ||
+      query.includes('money')
     ) {
       return (
-        `💳 **WertBot Card Concierge (MCC 5814 Dining Match)**\n\n` +
-        `Merchant Category: **MCC 5814 (Eating Places / Fast Food)**\n\n` +
-        `### In-Transaction Card Recommendation\n` +
-        `1. **🥇 Amex Gold Card (Recommended)** — Yields **4x Membership Rewards Points** (~$2.00 reward value on $50 spend).\n` +
-        `2. **🥈 Chase Sapphire Preferred** — Yields **3x Ultimate Rewards Points** (~$1.50 reward value).\n` +
-        `3. **🥉 HDFC Regalia Gold / RuPay Select** — Yields 4 reward points per ₹150 (~₹40 cashback equivalent).\n\n` +
-        `💡 **Perk Tip:** You also have 2 complimentary quarterly lounge accesses remaining on your registered Visa Signature card!`
+        `📊 **Wealthfront AI Portfolio Recommendation**\n\n` +
+        `For "${userQuery}", an **80/20 Globally Diversified Index Portfolio** balances growth and tax efficiency:\n\n` +
+        `• US Total Stock Market (VTI): 45%\n` +
+        `• International Developed (VEA): 20%\n` +
+        `• Emerging Markets (VWO): 15%\n` +
+        `• US Real Estate (VNQ): 10%\n` +
+        `• Municipal Bonds (VTEB): 10%\n\n` +
+        `• **Tax-Loss Harvesting & Automated DRIP:** Offsets capital gains and reinvests dividends with zero cash drag.`
       );
     }
-    if (query.includes('lounge') || query.includes('airport')) {
-      return (
-        `✈️ **Global Airport Lounge & Perks Intelligence**\n\n` +
-        `### Top Global Lounge Access Cards\n` +
-        `• **Capital One Venture X / Amex Platinum:** Unlimited Priority Pass & Centurion Lounge Access globally (+2 free guests).\n` +
-        `• **HDFC Bank Regalia Gold / Infinia:** 12+ Complimentary International & Domestic Airport Lounge visits annually.\n` +
-        `• **ICICI Saphiro / HSBC Cashback:** Complimentary quarter lounge accesses + movie ticket discounts on BookMyShow / Fandango.\n\n` +
-        `Would you like to register new cards to your portfolio matrix?`
-      );
-    }
+    return `📊 **Wealthfront Automated Investing System**\n\nRegarding "${userQuery}": 80/20 global indexing is active, with $420.50 in harvestable tax losses identified.`;
+  }
+
+  if (engineId === 'danelfin_ai') {
     return (
-      `💳 **WertBot Card Concierge Matrix**\n\n` +
-      `Analyzed vendor & perk match for "${userQuery}":\n\n` +
-      `• **MCC Classification:** Auto-detected category and matched against registered cards.\n` +
-      `• **Optimal Swipe Card:** **Amex Gold** (4x multiplier on dining & groceries) or **Chase Sapphire** (3x travel).\n` +
-      `• **Missed Perk Warning:** None! You are earning maximum points for this transaction category.`
+      `🎯 **Danelfin AI Stock Scoring & Alpha Engine**\n\n` +
+      `Analysis for "${userQuery}":\n\n` +
+      `• **NVDA** — AI Score **10/10** (Fundamental 9 · Technical 10 · Sentiment 10 · +9.4% 60D alpha)\n` +
+      `• **MSFT** — AI Score **9/10** (Fundamental 9 · Technical 8 · Sentiment 9 · +6.8% 60D alpha)\n` +
+      `• **AAPL** — AI Score **9/10** (Fundamental 8 · Technical 9 · Sentiment 8 · +5.9% 60D alpha)`
     );
   }
 
-  if (engineId === 'agent-quant-advisor') {
-    if (
-      query.includes('fd') ||
-      query.includes('fixed deposit') ||
-      query.includes('sip') ||
-      query.includes('mutual fund')
-    ) {
-      return (
-        `📈 **WertBot Quant Wealth — FDs, SIPs & Mutual Funds**\n\n` +
-        `### Guaranteed Income & Fixed Deposits (FDs)\n` +
-        `• **High-Yield FDs (US / Global):** 5.0% - 5.25% APY on USD CDs.\n` +
-        `• **High-Yield FDs (India):** 7.5% - 8.2% p.a. (Senior citizens up to 8.7% p.a.).\n\n` +
-        `### Systematic Investment Plans (SIPs) & Mutual Funds\n` +
-        `1. **Global Equity Index Funds (VTI / QQQ):** 10.5% historical CAGR.\n` +
-        `2. **Flexi-Cap & Nifty 50 Index Mutual Funds:** 12.8% 10-year CAGR in emerging markets.\n\n` +
-        `**Compounding Calculation:** A monthly SIP of **$250 / ₹10,000** for 10 years @ 13% CAGR grows to **~$54,000 / ₹24.8 Lakhs**!`
-      );
-    }
-    if (query.includes('crypto') || query.includes('forex')) {
-      return (
-        `🌐 **Macro Wealth — Forex & Crypto Trading Analytics**\n\n` +
-        `• **Forex Pair (EUR/USD):** 1.0892 (+0.12%) — Short-term bullish bias following ECB rate pause.\n` +
-        `• **Crypto Pair (BTC/USD):** $67,450 (+3.42%) — Institutional ETF inflows remain net positive (+$380M today).\n` +
-        `• **Crypto Pair (ETH/USD):** $3,480 (+2.15%) — Staking yields averaging 3.4% APY.`
-      );
-    }
+  if (engineId === 'portfolio_pilot') {
     return (
-      `📈 **WertBot Quant Advisor Intelligence**\n\n` +
-      `Macro market summary for "${userQuery}":\n\n` +
-      `• **Global Interest Rates:** Federal Reserve (5.25%-5.50%), ECB (3.75%), RBI (6.50%).\n` +
-      `• **Asset Allocation Strategy:** 60% Global Stocks (VTI/QQQ), 25% Fixed Income FDs/Bonds, 15% Forex & Crypto Hedges.`
+      `🛡️ **PortfolioPilot Institutional Audit**\n\n` +
+      `Audit for "${userQuery}":\n` +
+      `• **Health Score:** 84 / 100 (Sharpe Ratio: 1.82)\n` +
+      `• **Allocation:** 60% Core ETFs · 25% Dividend/Healthcare · 15% Treasury Bills & Alternatives`
     );
   }
 
-  if (engineId === 'agent-pfm-advisor') {
+  if (engineId === 'kuber_ai') {
     return (
-      `💰 **WertBot Daily PFM & Minimal Spending Advisor**\n\n` +
-      `Budget analysis for "${userQuery}":\n\n` +
-      `• **Current Spend Status:** $1,820 spent of $4,500 monthly budget (40.4% used, 18 days remaining).\n` +
-      `• **Daily Burn Rate:** $60.66/day (Target: < $75/day to hit $500 monthly savings goal).\n` +
-      `• **Actionable Cost-Cut Tip:** Dining expenses are 28.5% of total budget ($520). Preparing 3 meals at home this week will save **~$95.00** instantly!`
+      `🇮🇳 **Kuber.AI Personal Finance Companion**\n\n` +
+      `Namaste! Roadmap for "${userQuery}":\n` +
+      `1. **Nifty 50 / Flexi-Cap Mutual Funds:** Target 12%–14% long-term CAGR.\n` +
+      `2. **ELSS Mutual Funds (Sec 80C):** Save up to ₹46,800/yr in tax (3-year lock-in).\n` +
+      `3. **Emergency Reserve:** Maintain 6 months expenses in Sweep-in FDs / Liquid Funds.`
     );
   }
 
-  if (engineId === 'agent-market-research') {
+  if (engineId === 'finchat_io') {
     return (
-      `📊 **WertBot Market Research & Company Intelligence**\n\n` +
-      `Research analysis for "${userQuery}":\n\n` +
-      `| Ticker | Market Cap | P/E Ratio | EV/EBITDA | FCF Yield | Revenue Growth (YoY) |\n` +
-      `|---|---|---|---|---|---|\n` +
-      `| **MSFT** | $3.15T | 31.2x | 21.4x | 3.4% | +16.2% |\n` +
-      `| **GOOGL**| $2.20T | 21.5x | 14.8x | 4.8% | +14.5% |\n` +
-      `| **NVDA** | $2.95T | 42.0x | 31.0x | 2.8% | +122.0% |\n` +
-      `| **AAPL** | $3.30T | 32.5x | 24.1x | 3.6% | +6.1% |\n\n` +
-      `**Executive Takeaway:** GOOGL trades at an attractive 21.5x P/E multiple with strong Free Cash Flow generation ($69B FCF).`
+      `📈 **FinChat.io Financial Deep-Dive**\n\n` +
+      `Valuation snapshot for "${userQuery}":\n` +
+      `• **MSFT:** 31.2x P/E · 21.4x EV/EBITDA · +16.2% YoY Revenue\n` +
+      `• **GOOGL:** 21.5x P/E · 14.8x EV/EBITDA · 4.8% FCF Yield\n` +
+      `• **AAPL:** 32.5x P/E · 24.1x EV/EBITDA · 3.6% FCF Yield`
     );
   }
 
-  return `🤖 **WertBot Financial Co-Pilot**\n\nRegarding "${userQuery}": Analyzed with active financial context and live global news feeds. Connected accounts show healthy asset allocation across checking, savings, and investments.`;
+  if (engineId === 'alpha_sense') {
+    return (
+      `🔍 **AlphaSense Market Intelligence**\n\n` +
+      `Summary for "${userQuery}": Consensus bullish across 28 research reports; cloud AI demand driving +220 bps operating margin expansion.`
+    );
+  }
+
+  if (engineId === 'copilot_money') {
+    return (
+      `🍎 **Copilot Money Command Center**\n\n` +
+      `Cash flow insight for "${userQuery}": Net monthly surplus +₹52,600 after fixed bills and recurring subscriptions.`
+    );
+  }
+
+  if (engineId === 'free_financial_plan') {
+    return (
+      `📋 **FreeFinancialPlan Roadmap**\n\n` +
+      `Plan for "${userQuery}": Build 4.6-month emergency runway → clear >8% APR debt → automate 20% monthly index investing.`
+    );
+  }
+
+  return `🤖 **WertBot AI Advisor**\n\nProcessed "${userQuery}". See the verified calculation cards on the right for exact figures.`;
+}
+
+function makeInitialSession(engine: AiEngineConfig): SavedChatSession {
+  const welcomeId = `welcome_${Date.now()}`;
+  return {
+    id: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    title: `${engine.label} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
+    engineId: engine.id,
+    messages: [
+      {
+        id: welcomeId,
+        role: 'ai',
+        content: engine.welcomeMessage,
+        timestamp: new Date().toISOString(),
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export function ChatPage() {
+  const [category, setCategory] = useState<CategoryKey>('budget');
   const [activeEngine, setActiveEngine] = useState<AiEngineConfig>(AI_ENGINES[0]);
-  const [savedSessions, setSavedSessions] = useState<SavedChatSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string>('');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [savedSessions, setSavedSessions] = useState<SavedChatSession[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as SavedChatSession[];
+        if (parsed.length > 0) return parsed;
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+    return [makeInitialSession(AI_ENGINES[0])];
+  });
+
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => savedSessions[0]?.id ?? '');
+  const [messages, setMessages] = useState<Message[]>(() =>
+    (savedSessions[0]?.messages ?? []).map((m) => ({
+      ...m,
+      timestamp: new Date(m.timestamp),
+    })),
+  );
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
-
   const bottomRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 1. Load saved sessions from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (stored) {
-        const parsed: SavedChatSession[] = JSON.parse(stored);
-        setSavedSessions(parsed);
-        if (parsed.length > 0) {
-          // Select most recently updated session
-          const mostRecent = parsed[0];
-          setActiveSessionId(mostRecent.id);
-          const matchedEngine = AI_ENGINES.find((e) => e.id === mostRecent.engineId) || AI_ENGINES[0];
-          setActiveEngine(matchedEngine);
-          setMessages(
-            mostRecent.messages.map((m) => ({
-              id: m.id,
-              role: m.role,
-              content: m.content,
-              timestamp: new Date(m.timestamp),
-            })),
-          );
-          return;
-        }
-      }
-    } catch {
-      /* ignore storage errors */
-    }
-
-    // Default initial session if none saved
-    createNewChatSession(AI_ENGINES[0]);
-  }, []);
-
-  // Save sessions to localStorage whenever they change
-  const persistSessions = (updated: SavedChatSession[]) => {
+  const persistSessions = useCallback((updated: SavedChatSession[]) => {
     setSavedSessions(updated);
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
     } catch {
-      /* ignore */
+      /* ignore storage errors */
     }
-  };
+  }, []);
 
-  // Create a brand new chat session
-  const createNewChatSession = (engine: AiEngineConfig = activeEngine) => {
-    const newId = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
-    const welcomeMsg: Message = {
-      id: 'welcome_' + Date.now(),
-      role: 'ai',
-      content: engine.welcomeMessage,
-      timestamp: new Date(),
-    };
+  const createNewChatSession = useCallback(
+    (engine: AiEngineConfig = activeEngine) => {
+      const fresh = makeInitialSession(engine);
+      setActiveSessionId(fresh.id);
+      setActiveEngine(engine);
+      setCategory(engine.category);
+      setMessages(fresh.messages.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
+      persistSessions([fresh, ...savedSessions]);
+    },
+    [activeEngine, persistSessions, savedSessions],
+  );
 
-    const newSession: SavedChatSession = {
-      id: newId,
-      title: `${engine.label} Chat (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
-      engineId: engine.id,
-      messages: [
-        {
-          id: welcomeMsg.id,
-          role: welcomeMsg.role,
-          content: welcomeMsg.content,
-          timestamp: welcomeMsg.timestamp.toISOString(),
-        },
-      ],
-      updatedAt: new Date().toISOString(),
-    };
-
-    const updatedSessions = [newSession, ...savedSessions];
-    setActiveSessionId(newId);
-    setActiveEngine(engine);
-    setMessages([welcomeMsg]);
-    persistSessions(updatedSessions);
-  };
-
-  // Switch to an existing saved chat session
   const selectSession = (session: SavedChatSession) => {
     setActiveSessionId(session.id);
-    const matchedEngine = AI_ENGINES.find((e) => e.id === session.engineId) || AI_ENGINES[0];
-    setActiveEngine(matchedEngine);
-    setMessages(
-      session.messages.map((m) => ({
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        timestamp: new Date(m.timestamp),
-      })),
-    );
+    const matched = AI_ENGINES.find((e) => e.id === session.engineId) ?? AI_ENGINES[0];
+    setActiveEngine(matched);
+    setCategory(matched.category);
+    setMessages(session.messages.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
   };
 
-  // Start inline editing of session title
   const handleStartRename = (e: React.MouseEvent, session: SavedChatSession) => {
     e.stopPropagation();
     setEditingSessionId(session.id);
     setEditingTitle(session.title);
   };
 
-  // Save renamed session title
-  const handleSaveRename = (e: React.MouseEvent | React.FormEvent, sessionId: string) => {
-    e.stopPropagation();
+  const handleSaveRename = (e: React.FormEvent, sessionId: string) => {
     e.preventDefault();
+    e.stopPropagation();
     if (!editingTitle.trim()) return;
-
-    const updated = savedSessions.map((s) => (s.id === sessionId ? { ...s, title: editingTitle.trim() } : s));
-    persistSessions(updated);
+    persistSessions(
+      savedSessions.map((s) => (s.id === sessionId ? { ...s, title: editingTitle.trim() } : s)),
+    );
     setEditingSessionId(null);
     setEditingTitle('');
   };
 
-  // Delete a saved session
   const handleDeleteSession = (e: React.MouseEvent, sessionId: string) => {
     e.stopPropagation();
     const updated = savedSessions.filter((s) => s.id !== sessionId);
-    persistSessions(updated);
-    if (activeSessionId === sessionId) {
-      if (updated.length > 0) {
-        selectSession(updated[0]);
-      } else {
-        createNewChatSession(AI_ENGINES[0]);
-      }
+    if (updated.length === 0) {
+      const fresh = makeInitialSession(activeEngine);
+      persistSessions([fresh]);
+      selectSession(fresh);
+      return;
     }
+    persistSessions(updated);
+    if (activeSessionId === sessionId) selectSession(updated[0]);
   };
 
-  // Scroll to bottom when messages update
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  // Send Message Logic
   const sendMessage = async (content = input.trim()) => {
     if (!content) return;
-
-    const userMsg: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content,
-      timestamp: new Date(),
-    };
-
+    const userMsg: Message = { id: `${Date.now()}`, role: 'user', content, timestamp: new Date() };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     setInput('');
     setIsTyping(true);
 
     let aiText = '';
-
     try {
-      const history = messages
-        .filter((m) => !m.id.startsWith('welcome'))
-        .map((m) => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          content: m.content,
-          timestamp: m.timestamp.getTime().toString(),
-        }));
-
-      const token = localStorage.getItem('token');
-      const res = await apiClient.post(
-        '/ai/chat',
-        {
-          sessionType: activeEngine.id,
-          messages: history,
-          userMessage: content,
-          sessionId: activeSessionId,
-        },
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        },
-      );
-
+      const res = await api.post('/ai/chat', {
+        sessionType: activeEngine.id,
+        userMessage: content,
+        sessionId: activeSessionId,
+      });
       aiText =
-        res.data?.data?.response || res.data?.response || generateDynamicAiResponse(activeEngine.id, content);
+        (res.data as { data?: { response?: string }; response?: string })?.data?.response ??
+        (res.data as { response?: string })?.response ??
+        generateDynamicAiResponse(activeEngine.id, content);
     } catch {
-      // Dynamic fallback
       aiText = generateDynamicAiResponse(activeEngine.id, content);
     } finally {
       setIsTyping(false);
-
-      const aiMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'ai',
-        content: aiText,
-        timestamp: new Date(),
-      };
-
+      const aiMsg: Message = { id: `${Date.now() + 1}`, role: 'ai', content: aiText, timestamp: new Date() };
       const finalMessages = [...newMessages, aiMsg];
       setMessages(finalMessages);
 
-      // Auto-update session title if it's currently generic
       const currentSession = savedSessions.find((s) => s.id === activeSessionId);
-      const isDefaultTitle = currentSession?.title.includes('Chat (');
-      const newTitle = isDefaultTitle
-        ? content.slice(0, 30) + (content.length > 30 ? '...' : '')
-        : currentSession?.title || content.slice(0, 30);
+      const isDefault = currentSession?.title.includes('(');
+      const nextTitle = isDefault
+        ? content.slice(0, 32) + (content.length > 32 ? '...' : '')
+        : (currentSession?.title ?? content.slice(0, 32));
 
-      const updatedSessions = savedSessions.map((s) => {
-        if (s.id === activeSessionId) {
-          return {
-            ...s,
-            title: newTitle,
-            engineId: activeEngine.id,
-            messages: finalMessages.map((m) => ({
-              id: m.id,
-              role: m.role,
-              content: m.content,
-              timestamp: m.timestamp.toISOString(),
-            })),
-            updatedAt: new Date().toISOString(),
-          };
-        }
-        return s;
-      });
-
-      // If active session isn't in array yet, add it
-      if (!savedSessions.some((s) => s.id === activeSessionId)) {
-        updatedSessions.unshift({
-          id: activeSessionId,
-          title: newTitle,
-          engineId: activeEngine.id,
-          messages: finalMessages.map((m) => ({
-            id: m.id,
-            role: m.role,
-            content: m.content,
-            timestamp: m.timestamp.toISOString(),
-          })),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-
-      persistSessions(updatedSessions);
+      persistSessions(
+        savedSessions.map((s) =>
+          s.id === activeSessionId
+            ? {
+                ...s,
+                title: nextTitle,
+                engineId: activeEngine.id,
+                messages: finalMessages.map((m) => ({
+                  id: m.id,
+                  role: m.role,
+                  content: m.content,
+                  timestamp: m.timestamp.toISOString(),
+                })),
+                updatedAt: new Date().toISOString(),
+              }
+            : s,
+        ),
+      );
     }
   };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
-  const categories = [
-    { key: 'budget', label: '1. Daily Budgeting & Personal Finance' },
-    { key: 'investing', label: '2. Algorithmic Investing & Portfolio' },
-    { key: 'research', label: '3. Advanced Analysis & Research' },
-  ] as const;
 
   return (
-    <div
-      style={{ height: 'calc(100vh - 4rem)', display: 'flex', gap: '1rem', maxWidth: 1280, margin: '0 auto' }}
-    >
-      {/* ── Left Chat History Drawer ─────────────────────────── */}
-      <div
-        style={{
-          width: isSidebarOpen ? 280 : 50,
-          transition: 'all 0.25s ease',
-          background: 'var(--bg-surface)',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--glass-border)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
-      >
-        {/* Sidebar Header */}
-        <div
-          style={{
-            padding: '0.85rem',
-            borderBottom: '1px solid var(--bg-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          {isSidebarOpen ? (
-            <>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontWeight: 700,
-                  fontSize: '0.88rem',
-                }}
-              >
-                <History size={16} color="var(--color-primary)" />
-                <span>Chat History ({savedSessions.length})</span>
-              </div>
-              <button
-                onClick={() => setIsSidebarOpen(false)}
-                className="btn btn-ghost btn-sm"
-                style={{ padding: '0.2rem 0.4rem' }}
-              >
-                <ChevronLeft size={16} />
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="btn btn-ghost btn-sm"
-              style={{ padding: '0.2rem 0.4rem', margin: '0 auto' }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          )}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm text-white/60">AI Financial Advisor · 8 specialized personas</p>
+          <p className="text-lg font-semibold">
+            Ask questions backed by verified calculations & persistent history.
+          </p>
         </div>
-
-        {/* Sidebar Body */}
-        {isSidebarOpen && (
-          <>
-            {/* New Chat Button */}
-            <div style={{ padding: '0.75rem' }}>
-              <button
-                onClick={() => createNewChatSession(activeEngine)}
-                className="btn btn-primary"
-                style={{
-                  width: '100%',
-                  justifyContent: 'center',
-                  fontSize: '0.82rem',
-                  padding: '0.55rem',
-                  borderRadius: 'var(--radius-lg)',
-                }}
-              >
-                <PlusCircle size={15} />
-                <span>New Chat Session</span>
-              </button>
-            </div>
-
-            {/* Saved Chat Sessions List */}
-            <div
-              style={{
-                flex: 1,
-                overflowY: 'auto',
-                padding: '0.5rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.35rem',
-              }}
-            >
-              {savedSessions.length === 0 ? (
-                <div
-                  style={{
-                    padding: '1.5rem 0.5rem',
-                    textAlign: 'center',
-                    fontSize: '0.75rem',
-                    color: 'var(--text-muted)',
-                  }}
-                >
-                  No saved conversations yet. Start chatting below!
-                </div>
-              ) : (
-                savedSessions.map((session) => {
-                  const isActive = session.id === activeSessionId;
-                  const isEditing = editingSessionId === session.id;
-                  const engineConfig = AI_ENGINES.find((e) => e.id === session.engineId);
-                  const Icon = engineConfig?.icon || MessageSquare;
-
-                  return (
-                    <div
-                      key={session.id}
-                      onClick={() => selectSession(session)}
-                      style={{
-                        padding: '0.6rem 0.75rem',
-                        borderRadius: 'var(--radius-lg)',
-                        background: isActive ? 'hsla(217, 91%, 60%, 0.14)' : 'transparent',
-                        border: isActive ? '1px solid var(--color-primary)' : '1px solid transparent',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        transition: 'all 0.15s',
-                      }}
-                    >
-                      <Icon
-                        size={14}
-                        color={isActive ? 'var(--color-primary)' : 'var(--text-muted)'}
-                        style={{ flexShrink: 0 }}
-                      />
-
-                      {isEditing ? (
-                        <form
-                          onSubmit={(e) => handleSaveRename(e, session.id)}
-                          style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-                        >
-                          <input
-                            type="text"
-                            value={editingTitle}
-                            onChange={(e) => setEditingTitle(e.target.value)}
-                            autoFocus
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              flex: 1,
-                              background: 'var(--bg-elevated)',
-                              border: '1px solid var(--color-primary)',
-                              borderRadius: '4px',
-                              color: 'var(--text-primary)',
-                              fontSize: '0.78rem',
-                              padding: '0.2rem 0.4rem',
-                              outline: 'none',
-                            }}
-                          />
-                          <button
-                            type="submit"
-                            className="btn btn-ghost btn-sm"
-                            style={{ padding: '0.2rem' }}
-                          >
-                            <Check size={13} color="var(--color-accent)" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingSessionId(null);
-                            }}
-                            className="btn btn-ghost btn-sm"
-                            style={{ padding: '0.2rem' }}
-                          >
-                            <X size={13} color="var(--color-danger)" />
-                          </button>
-                        </form>
-                      ) : (
-                        <>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontSize: '0.8rem',
-                                fontWeight: isActive ? 700 : 500,
-                                color: isActive ? 'var(--color-primary)' : 'var(--text-primary)',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {session.title}
-                            </div>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                              {engineConfig?.label || 'AI'} ·{' '}
-                              {new Date(session.updatedAt).toLocaleDateString([], {
-                                month: 'short',
-                                day: 'numeric',
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Inline Rename & Delete Buttons */}
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.2rem',
-                              opacity: isActive ? 1 : 0.6,
-                            }}
-                          >
-                            <button
-                              title="Rename Chat"
-                              onClick={(e) => handleStartRename(e, session)}
-                              className="btn btn-ghost btn-sm"
-                              style={{ padding: '0.2rem', color: 'var(--text-muted)' }}
-                            >
-                              <Edit2 size={13} />
-                            </button>
-                            <button
-                              title="Delete Chat"
-                              onClick={(e) => handleDeleteSession(e, session.id)}
-                              className="btn btn-ghost btn-sm"
-                              style={{ padding: '0.2rem', color: 'var(--color-danger)' }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </>
-        )}
+        <GlassTabs
+          tabs={CATEGORY_TABS}
+          value={category}
+          onChange={(nextCat) => {
+            setCategory(nextCat);
+            const firstEngine = AI_ENGINES.find((e) => e.category === nextCat);
+            if (firstEngine) setActiveEngine(firstEngine);
+          }}
+          label="Advisor categories"
+        />
       </div>
 
-      {/* ── Main Chat Area ──────────────────────────────────── */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Header */}
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.6rem' }}>
-            {!isSidebarOpen && (
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="btn btn-ghost btn-sm"
-                style={{ padding: '0.4rem' }}
-              >
-                <History size={18} color="var(--color-primary)" />
-              </button>
-            )}
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '12px',
-                background: 'var(--gradient-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--shadow-glow)',
-              }}
-            >
-              <Sparkles size={20} color="white" />
-            </div>
-            <div>
-              <h1 style={{ fontSize: '1.3rem', marginBottom: 0 }}>AI Advisor Persona Matrix</h1>
-              <p style={{ fontSize: '0.75rem', marginBottom: 0, color: 'var(--text-muted)' }}>
-                Real-world AI models: Kuber.AI · Copilot Money · FreeFinancialPlan · PortfolioPilot ·
-                Wealthfront · Danelfin · AlphaSense · FinChat.io
-              </p>
-            </div>
+      {/* Engine selector pills */}
+      <div className="flex flex-wrap gap-2">
+        {AI_ENGINES.filter((e) => e.category === category).map((engine) => {
+          const Icon = engine.icon;
+          const active = activeEngine.id === engine.id;
+          return (
             <button
-              className="btn btn-ghost btn-sm"
-              style={{ marginLeft: 'auto' }}
-              onClick={() => createNewChatSession(activeEngine)}
+              key={engine.id}
+              type="button"
+              onClick={() => {
+                setActiveEngine(engine);
+                if (messages.length <= 1) {
+                  setMessages([
+                    {
+                      id: `welcome_${Date.now()}`,
+                      role: 'ai',
+                      content: engine.welcomeMessage,
+                      timestamp: new Date(),
+                    },
+                  ]);
+                }
+              }}
+              className={`glass-focus inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
+                active ? 'glass-pill text-white' : 'glass-card text-white/70 hover:text-white'
+              }`}
             >
-              <RefreshCw size={14} />
-              New Chat
+              <Icon size={15} aria-hidden="true" />
+              <span>{engine.label}</span>
             </button>
-          </div>
+          );
+        })}
+      </div>
 
-          {/* Engine Categories Selector */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            {categories.map((cat) => (
-              <div
-                key={cat.key}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}
+      <div className="grid gap-6 xl:grid-cols-4">
+        {/* Left: Chat History Drawer */}
+        <div className={isSidebarOpen ? 'xl:col-span-1' : 'xl:col-span-1'}>
+          <GlassCard
+            id="chat-history"
+            title={isSidebarOpen ? `History (${savedSessions.length})` : undefined}
+            action={
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen((o) => !o)}
+                className="glass-focus rounded-full p-1 text-white/60 hover:text-white"
+                aria-label="Toggle history drawer"
               >
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    color: 'var(--text-muted)',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    minWidth: 220,
-                  }}
+                {isSidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+              </button>
+            }
+          >
+            {isSidebarOpen ? (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => createNewChatSession(activeEngine)}
+                  className="glass-focus flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500 py-2 text-xs font-semibold text-white hover:brightness-110"
                 >
-                  {cat.label}
-                </span>
-                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                  {AI_ENGINES.filter((e) => e.category === cat.key).map((engine) => {
-                    const Icon = engine.icon;
-                    const isActive = activeEngine.id === engine.id;
+                  <PlusCircle size={14} />
+                  New Chat Session
+                </button>
+                <div className="max-h-[380px] space-y-1.5 overflow-y-auto pr-1">
+                  {savedSessions.map((session) => {
+                    const isActive = session.id === activeSessionId;
+                    const isEditing = editingSessionId === session.id;
+                    const engineCfg = AI_ENGINES.find((e) => e.id === session.engineId);
+                    const Icon = engineCfg?.icon ?? MessageSquare;
+
                     return (
-                      <button
-                        key={engine.id}
-                        onClick={() => {
-                          setActiveEngine(engine);
-                          // If current chat is empty, switch welcome message
-                          if (messages.length <= 1) {
-                            setMessages([
-                              {
-                                id: 'welcome_' + Date.now(),
-                                role: 'ai',
-                                content: engine.welcomeMessage,
-                                timestamp: new Date(),
-                              },
-                            ]);
-                          }
-                        }}
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: 'var(--radius-lg)',
-                          border: isActive ? '1px solid var(--color-primary)' : '1px solid var(--bg-border)',
-                          background: isActive ? 'hsla(217, 91%, 60%, 0.15)' : 'var(--bg-surface)',
-                          color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          transition: 'all 0.15s',
-                        }}
+                      <div
+                        key={session.id}
+                        onClick={() => selectSession(session)}
+                        className={`flex cursor-pointer items-center gap-2 rounded-2xl border p-2.5 transition ${
+                          isActive
+                            ? 'border-white/30 bg-white/15'
+                            : 'border-transparent bg-white/5 hover:bg-white/10'
+                        }`}
                       >
-                        <Icon size={13} />
-                        {engine.label}
-                      </button>
+                        <Icon size={14} className="shrink-0 text-cyan-300" />
+                        {isEditing ? (
+                          <form
+                            onSubmit={(e) => handleSaveRename(e, session.id)}
+                            className="flex flex-1 items-center gap-1"
+                          >
+                            <input
+                              type="text"
+                              value={editingTitle}
+                              onChange={(e) => setEditingTitle(e.target.value)}
+                              onClick={(e) => e.stopPropagation()}
+                              autoFocus
+                              className="w-full rounded-lg border border-white/25 bg-slate-900 px-2 py-1 text-xs text-white outline-none"
+                            />
+                            <button type="submit" className="text-emerald-300" aria-label="Save name">
+                              <Check size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingSessionId(null);
+                              }}
+                              className="text-rose-300"
+                              aria-label="Cancel rename"
+                            >
+                              <X size={14} />
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-semibold text-white">{session.title}</p>
+                              <p className="text-[11px] text-white/50">{engineCfg?.label ?? 'AI'}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => handleStartRename(e, session)}
+                              className="p-1 text-white/50 hover:text-white"
+                              aria-label="Rename chat"
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteSession(e, session.id)}
+                              className="p-1 text-rose-300/70 hover:text-rose-300"
+                              aria-label="Delete chat"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
               </div>
-            ))}
-          </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 py-2 text-white/60">
+                <History size={18} />
+                <span className="text-xs">{savedSessions.length}</span>
+              </div>
+            )}
+          </GlassCard>
         </div>
 
-        {/* Active Engine Tagline Banner */}
-        <div
-          style={{
-            padding: '0.45rem 0.85rem',
-            background: 'hsla(217, 91%, 60%, 0.08)',
-            border: '1px solid hsla(217, 91%, 60%, 0.18)',
-            borderRadius: 'var(--radius-lg)',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            color: 'var(--color-primary)',
-            marginBottom: '0.65rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
-        >
-          <Sparkles size={13} />
-          <span>
-            Active Engine: <strong>{activeEngine.label}</strong> — {activeEngine.tagline}
-          </span>
-        </div>
-
-        {/* Messages Container */}
-        <div
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            padding: '1rem',
-            background: 'var(--bg-surface)',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--glass-border)',
-            marginBottom: '0.65rem',
-          }}
-        >
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                animation: 'fadeIn 0.3s ease',
-              }}
-            >
-              {/* Avatar + Title */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  marginBottom: '0.35rem',
-                  flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
-                }}
-              >
-                <div
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: '50%',
-                    background: msg.role === 'user' ? 'var(--bg-elevated)' : 'var(--gradient-primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {msg.role === 'user' ? (
-                    <User size={13} color="var(--text-secondary)" />
-                  ) : (
-                    <Bot size={13} color="white" />
-                  )}
-                </div>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  {msg.role === 'user' ? 'You' : activeEngine.label}
-                </span>
-                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                  {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
+        {/* Center: Active Conversation */}
+        <div className="space-y-4 xl:col-span-2">
+          <GlassCard id="advisor-chat-panel" title={`${activeEngine.label} — ${activeEngine.tagline}`}>
+            <div className="flex h-[420px] flex-col">
+              <div className="flex-1 space-y-4 overflow-y-auto pr-2">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                  >
+                    <div className="mb-1 flex items-center gap-1.5 text-[11px] text-white/50">
+                      {msg.role === 'user' ? <User size={12} /> : <Bot size={12} className="text-cyan-300" />}
+                      <span>{msg.role === 'user' ? 'You' : activeEngine.label}</span>
+                      <span>
+                        · {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div
+                      className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        msg.role === 'user'
+                          ? 'bg-gradient-to-r from-violet-500/80 to-cyan-500/80 text-white'
+                          : 'border border-white/15 bg-white/10 text-white/90'
+                      }`}
+                    >
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+                {isTyping && (
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-2 text-xs text-white/70">
+                    <Sparkles size={14} className="animate-pulse text-cyan-300" />
+                    Thinking...
+                  </div>
+                )}
+                <div ref={bottomRef} />
               </div>
 
-              {/* Chat Bubble */}
-              <div className={msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}>
-                <p
-                  style={{
-                    color: 'inherit',
-                    lineHeight: 1.6,
-                    fontSize: '0.88rem',
-                    marginBottom: 0,
-                    whiteSpace: 'pre-wrap',
-                  }}
-                >
-                  {msg.content}
-                </p>
-              </div>
-            </div>
-          ))}
-
-          {isTyping && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-              <div
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: '50%',
-                  background: 'var(--gradient-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Bot size={13} color="white" />
-              </div>
-              <div className="chat-bubble-ai" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                {[0, 1, 2].map((i) => (
-                  <span
-                    key={i}
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: 'var(--text-muted)',
-                      display: 'inline-block',
-                      animation: `skeleton-pulse 1.4s ${i * 0.2}s ease-in-out infinite`,
-                    }}
-                  />
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {activeEngine.sampleMessages.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => void sendMessage(prompt)}
+                    className="glass-focus rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/15 hover:text-white"
+                  >
+                    {prompt}
+                  </button>
                 ))}
               </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendMessage();
+                }}
+                className="mt-3 flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3 py-2"
+              >
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={`Ask ${activeEngine.label} anything...`}
+                  className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/40"
+                />
+                <button
+                  type="submit"
+                  disabled={!input.trim() || isTyping}
+                  className="glass-focus inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-violet-500 to-cyan-500 text-white disabled:opacity-40"
+                  aria-label="Send message"
+                >
+                  <Send size={15} />
+                </button>
+              </form>
             </div>
-          )}
-          <div ref={bottomRef} />
+          </GlassCard>
         </div>
 
-        {/* Sample Prompt Chips */}
-        <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
-          {activeEngine.sampleMessages.map((prompt) => (
-            <button
-              key={prompt}
-              onClick={() => sendMessage(prompt)}
-              className="btn btn-ghost btn-sm"
-              style={{ fontSize: '0.72rem', borderRadius: 'var(--radius-full)' }}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-
-        {/* Textarea Input */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.75rem',
-            alignItems: 'flex-end',
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '0.65rem 0.9rem',
-          }}
-        >
-          <textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={`Ask ${activeEngine.label} anything...`}
-            rows={1}
-            style={{
-              flex: 1,
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              color: 'var(--text-primary)',
-              fontFamily: 'var(--font-sans)',
-              fontSize: '0.88rem',
-              resize: 'none',
-              lineHeight: 1.5,
-              maxHeight: '120px',
-              overflowY: 'auto',
-            }}
-          />
-          <button
-            id="send-message-btn"
-            className="btn btn-primary btn-sm"
-            onClick={() => sendMessage()}
-            disabled={!input.trim() || isTyping}
-            style={{ borderRadius: 'var(--radius-lg)', flexShrink: 0 }}
-          >
-            <Send size={15} />
-          </button>
+        {/* Right: Code-computed CalculationResult cards */}
+        <div className="space-y-4 xl:col-span-1">
+          <GlassCard id="advisor-calcs" title="Verified Calculations">
+            <div className="space-y-3 text-slate-900 dark:text-slate-100">
+              {DEMO_CALCULATIONS.map((calc) => (
+                <CalculationCard key={calc.id} calc={calc} />
+              ))}
+            </div>
+          </GlassCard>
         </div>
       </div>
     </div>
   );
 }
+
+export default ChatPage;
